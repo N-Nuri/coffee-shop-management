@@ -1,0 +1,35 @@
+@using CoffeeShopModel
+@{
+    ViewData["Title"] = "Thông báo";
+    var notifications = (List<Notification>)ViewBag.Notifications;
+}
+<h3>📋 Thông báo nội bộ</h3>
+
+@if (!notifications.Any()) {
+    <div class="alert alert-secondary">Không có thông báo.</div>
+} else {
+    <div class="list-group">
+        @foreach (var n in notifications.OrderByDescending(x => x.GetCreatedAt())) {
+            <div class="list-group-item @(n.IsRead() ? "" : "list-group-item-warning")">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="mb-1">
+                            @n.GetTitle()
+                            @if (!n.IsRead()) {
+                                <span class="badge bg-danger ms-2">Mới</span>
+                            }
+                        </h5>
+                        <p class="mb-1">@n.GetContent()</p>
+                        <small class="text-muted">@n.GetCreatedAt().ToString("dd/MM/yyyy HH:mm")</small>
+                    </div>
+                    @if (!n.IsRead()) {
+                        <form asp-action="MarkAsRead" method="post">
+                            <input type="hidden" name="notificationId" value="@n.GetNotificationID()" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Đánh dấu đã đọc</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

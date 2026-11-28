@@ -1,0 +1,107 @@
+@using CoffeeShopModel
+@{
+    ViewData["Title"] = "Hàng đợi pha chế";
+    var orders = (List<Order>)ViewBag.PrepList;
+    var products = (List<Product>)ViewBag.Products;
+}
+<h3>Hàng đợi pha chế (FIFO)</h3>
+<div class="row">
+@foreach (var o in orders.OrderBy(x => x.GetCreatedAt())) {
+    var badge = o.GetStatus() switch {
+        OrderStatus.Waiting => "secondary",
+        OrderStatus.Preparing => "warning",
+        OrderStatus.Done => "success",
+        _ => "light"
+    };
+    <div class="col-md-4 mb-3">
+        <div class="card @(o.GetStatus() == OrderStatus.Done ? "border-success" : "")">
+            <div class="card-header d-flex justify-content-between">
+                <span>Đơn #@o.GetOrderID()</span>
+                <span class="badge bg-@badge">@o.GetStatus()</span>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var item in o.GetItems()) {
+                    <li class="list-group-item">
+                        @item.GetQuantity()x @item.GetProduct().GetName()
+                        @if (!string.IsNullOrEmpty(item.GetSpecialNote())) {
+                            <br /><small class="text-muted" style="white-space: pre-line">@item.GetSpecialNote()</small>
+                        }
+                    </li>
+                }
+            </ul>
+            <div class="card-body">
+                @if (o.GetStatus() == OrderStatus.Waiting) {
+                    <form asp-action="Start" method="post">
+                        <input type="hidden" name="orderId" value="@o.GetOrderID()" />
+                        <button class="btn btn-warning w-100" type="submit">Bắt đầu pha chế</button>
+                    </form>
+                } else if (o.GetStatus() == OrderStatus.Preparing) {
+                    <form asp-action="Complete" method="post">
+                        <input type="hidden" name="orderId" value="@o.GetOrderID()" />
+                        <button class="btn btn-success w-100" type="submit">Hoàn thành</button>
+                    </form>
+                } else if (o.GetStatus() == OrderStatus.Done && o.CanUndoComplete()) {
+                    <form asp-action="Undo" method="post">
+                        <input type="hidden" name="orderId" value="@o.GetOrderID()" />
+                        <button class="btn btn-outline-secondary w-100 undo-btn" type="submit"
+                                data-seconds-left="@o.SecondsLeftToUndo()">
+                            Hoàn tác (<span class="countdown">@o.SecondsLeftToUndo()</span>s)
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+}
+</div>
+
+<script>
+    // Đếm ngược 5 giây hiển thị trên nút Undo (UI-only; server vẫn tự kiểm tra lại thời hạn)
+    document.querySelectorAll(".undo-btn").forEach(function (btn) {
+        var left = parseInt(btn.dataset.secondsLeft, 10);
+        var span = btn.querySelector(".countdown");
+        var timer = setInterval(function () {
+            left -= 1;
+            if (left <= 0) { clearInterval(timer); window.location.reload(); return; }
+            span.textContent = left;
+        }, 1000);
+    });
+
+    // (Đồng bộ gần tức thời với màn hình Thu ngân do _StatePoll đảm nhiệm: hỏi mỗi giây, chỉ tải lại khi hàng đợi đổi.)
+</script>
+@await Html.PartialAsync("_StatePoll")
+
+<hr />
+<h4>Báo hết món khẩn cấp (khóa tạm)</h4>
+<p class="text-muted small">Khóa tạm khác với "Ngừng kinh doanh" của Quản lý — món đã bị Quản lý ngừng kinh doanh sẽ không thể khóa/mở khóa tạm ở đây.</p>
+<table class="table table-bordered col-md-6">
+    <thead><tr><th>Món</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var p in products) {
+        <tr>
+            <td>@p.GetName()</td>
+            <td>
+                @if (!p.IsAvailable()) {
+                    <span class="badge bg-dark">Ngừng kinh doanh (Quản lý)</span>
+                } else if (p.IsTempLocked()) {
+                    <span class="badge bg-danger">Hết hàng (khóa tạm)</span>
+                } else {
+                    <span class="badge bg-success">Còn hàng</span>
+                }
+            </td>
+            <td>
+                @if (!p.IsAvailable()) {
+                    <button class="btn btn-sm btn-outline-secondary" disabled>Đã ngừng kinh doanh</button>
+                } else {
+                    <form asp-action="ToggleLock" method="post">
+                        <input type="hidden" name="productId" value="@p.GetProductID()" />
+                        <button class="btn btn-sm btn-outline-dark" type="submit">
+                            @(p.IsTempLocked() ? "Mở khóa tạm" : "Báo hết món")
+                        </button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

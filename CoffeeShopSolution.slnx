@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/01-Model/">
+    <Project Path="CoffeeShopModel/CoffeeShopModel.csproj" />
+  </Folder>
+  <Folder Name="/02-DAL/">
+    <Project Path="CoffeeShopDAL/CoffeeShopDAL.csproj" />
+  </Folder>
+  <Folder Name="/03-BLL/">
+    <Project Path="CoffeeShopBLL/CoffeeShopBLL.csproj" />
+  </Folder>
+  <Folder Name="/04-Web/">
+    <Project Path="CoffeeShopWeb/CoffeeShopWeb.csproj" />
+  </Folder>
+  <Folder Name="/05-Tests/">
+    <Project Path="CoffeeShopTests/CoffeeShopTests.csproj" />
+  </Folder>
+</Solution>

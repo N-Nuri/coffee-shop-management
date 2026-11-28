@@ -1,0 +1,88 @@
+@using CoffeeShopModel
+@{
+    ViewData["Title"] = "Khu vực & Bàn";
+    var areas = (List<Area>)ViewBag.Areas;
+    var tables = (List<Table>)ViewBag.Tables;
+    var liveMusicSurcharge = (decimal)ViewBag.LiveMusicSurcharge;
+    var liveMusicEnabled = (bool)ViewBag.LiveMusicEnabled;
+}
+<h3>Khu vực, Bàn & Phụ thu giờ nhạc sống</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <h5>Khu vực</h5>
+        <table class="table table-bordered align-middle">
+            <thead class="table-dark"><tr><th>Mã</th><th>Tên / Phụ thu (VNĐ)</th></tr></thead>
+            <tbody>
+            @foreach (var a in areas) {
+                <tr>
+                    <td>@a.GetAreaID()</td>
+                    <td>
+                        <form asp-action="UpdateArea" method="post" class="d-flex gap-1 align-items-center">
+                            <input type="hidden" name="areaId" value="@a.GetAreaID()" />
+                            <input type="text" name="name" value="@a.GetName()" class="form-control form-control-sm" style="width:140px" />
+                            <input type="number" name="zoneSurcharge" value="@a.GetZoneSurcharge()" step="1000" class="form-control form-control-sm" style="width:110px" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        <form asp-action="AddArea" method="post" class="d-flex gap-1">
+            <input type="text" name="name" class="form-control" placeholder="Tên khu vực mới" required />
+            <input type="number" name="zoneSurcharge" class="form-control" placeholder="Phụ thu (VNĐ)" step="1000" required />
+            <button type="submit" class="btn btn-secondary">Thêm</button>
+        </form>
+    </div>
+
+    <div class="col-md-6">
+        <h5>Bàn</h5>
+        <table class="table table-bordered align-middle">
+            <thead class="table-dark"><tr><th>Mã</th><th>Tên / Khu vực</th></tr></thead>
+            <tbody>
+            @foreach (var t in tables) {
+                <tr>
+                    <td>@t.GetTableID()</td>
+                    <td>
+                        <form asp-action="UpdateTable" method="post" class="d-flex gap-1 align-items-center">
+                            <input type="hidden" name="tableId" value="@t.GetTableID()" />
+                            <input type="text" name="name" value="@t.GetName()" class="form-control form-control-sm" style="width:100px" />
+                            <select name="areaId" class="form-select form-select-sm" style="width:140px">
+                                @foreach (var a in areas) {
+                                    if (a.GetAreaID() == t.GetArea().GetAreaID()) {
+                                        <option value="@a.GetAreaID()" selected>@a.GetName()</option>
+                                    } else {
+                                        <option value="@a.GetAreaID()">@a.GetName()</option>
+                                    }
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        <form asp-action="AddTable" method="post" class="d-flex gap-1">
+            <input type="text" name="name" class="form-control" placeholder="Tên bàn mới" required />
+            <select name="areaId" class="form-select" required>
+                @foreach (var a in areas) { <option value="@a.GetAreaID()">@a.GetName()</option> }
+            </select>
+            <button type="submit" class="btn btn-secondary">Thêm</button>
+        </form>
+    </div>
+</div>
+
+<hr />
+<h5>Phụ thu giờ nhạc sống cuối tuần (Thứ 7 &amp; Chủ nhật, 19h–22h)</h5>
+<p class="text-muted small">Bật tắt theo từng tuần — tuần nào quán không tổ chức nhạc sống thì tắt đi, hệ thống sẽ không cộng phụ thu dù đúng khung giờ trên.</p>
+<form asp-action="UpdateLiveMusicSurcharge" method="post" class="d-flex gap-2 align-items-center" style="max-width:500px">
+    <div class="form-check">
+        <input type="checkbox" name="enabled" value="true" class="form-check-input" id="liveMusicEnabled" checked="@(liveMusicEnabled ? "checked" : null)" />
+        <input type="hidden" name="enabled" value="false" />
+        <label class="form-check-label" for="liveMusicEnabled">Tuần này có nhạc sống</label>
+    </div>
+    <input type="number" name="amount" value="@liveMusicSurcharge" step="1000" class="form-control" required />
+    <button type="submit" class="btn btn-primary">Lưu</button>
+</form>

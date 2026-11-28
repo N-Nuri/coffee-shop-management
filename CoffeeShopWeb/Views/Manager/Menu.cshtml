@@ -1,0 +1,173 @@
+@using CoffeeShopModel
+@{
+    ViewData["Title"] = "Quản lý thực đơn";
+    var products = (List<Product>)ViewBag.Products;
+    var allIngredients = (List<Ingredient>)ViewBag.AllIngredients;
+    var recipes = (Dictionary<long, List<ProductIngredient>>)ViewBag.Recipes;
+    const int MaxEditRecipeRows = 6;
+}
+<h3>Thực đơn</h3>
+<table class="table table-bordered align-middle">
+    <thead class="table-dark"><tr><th>Loại</th><th>Tên / Giá / Hình ảnh</th><th>Công thức (nguyên liệu)</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
+    <tbody>
+    @foreach (var p in products) {
+        bool available = p.IsAvailable();
+        var recipe = recipes.TryGetValue(p.GetProductID(), out var r) ? r : new List<ProductIngredient>();
+        <tr>
+            <td>@p.GetType().Name</td>
+            <td>
+                <form asp-action="UpdateProduct" method="post" class="d-flex flex-column gap-1">
+                    <input type="hidden" name="productId" value="@p.GetProductID()" />
+                    <div class="d-flex gap-1 align-items-center">
+                        <input type="text" name="name" value="@p.GetName()" class="form-control form-control-sm" style="width:140px" placeholder="Tên" />
+                        <input type="number" name="price" value="@p.GetPrice()" step="1000" class="form-control form-control-sm" style="width:100px" />
+                        <input type="text" name="imageUrl" value="@p.GetImageUrl()" class="form-control form-control-sm" style="width:140px" placeholder="URL hình ảnh" />
+                    </div>
+                    <div class="border rounded p-2 bg-light">
+                        <small class="text-muted">Công thức (chọn nguyên liệu + định lượng cho 1 đơn vị món):</small>
+                        @for (int i = 0; i < MaxEditRecipeRows; i++) {
+                            var line = i < recipe.Count ? recipe[i] : null;
+                            <div class="d-flex gap-1 align-items-center mt-1">
+                                <select name="ingredientId" class="form-select form-select-sm" style="width:160px">
+                                    <option value="0">— Không dùng —</option>
+                                    @foreach (var ing in allIngredients) {
+                                        bool selected = line != null && line.GetIngredient().GetIngredientID() == ing.GetIngredientID();
+                                        if (selected) {
+                                            <option value="@ing.GetIngredientID()" selected>@ing.GetName() (@ing.GetUnit())</option>
+                                        } else {
+                                            <option value="@ing.GetIngredientID()">@ing.GetName() (@ing.GetUnit())</option>
+                                        }
+                                    }
+                                </select>
+                                <input type="number" step="0.001" min="0" name="quantity" value="@(line?.GetQuantity())"
+                                       class="form-control form-control-sm" style="width:90px" placeholder="Số lượng" />
+                                <input type="text" name="unit" value="@(line?.GetUnit())"
+                                       class="form-control form-control-sm" style="width:70px" placeholder="Đơn vị" />
+                            </div>
+                        }
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-primary align-self-start">Lưu món + công thức</button>
+                </form>
+            </td>
+            <td>
+                @if (recipe.Count == 0) {
+                    <span class="text-muted small">Chưa khai báo</span>
+                } else {
+                    <ul class="small mb-0">
+                        @foreach (var line in recipe) {
+                            <li>@line.GetIngredient().GetName(): @line.GetQuantity() @line.GetUnit()</li>
+                        }
+                    </ul>
+                }
+            </td>
+            <td>
+                @if (available) {
+                    <span class="badge bg-success">Đang bán</span>
+                } else {
+                    <span class="badge bg-secondary">Ngừng kinh doanh</span>
+                }
+            </td>
+            <td>
+                <form asp-action="ToggleProductAvailability" method="post">
+                    <input type="hidden" name="productId" value="@p.GetProductID()" />
+                    <button type="submit" class="btn btn-sm @(available ? "btn-warning" : "btn-success")">
+                        @(available ? "Ngừng kinh doanh" : "Mở bán lại")
+                    </button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<div class="row">
+    <div class="col-md-6">
+        <h5>Thêm món nước mới</h5>
+        <form asp-action="AddDrink" method="post">
+            <input type="text" name="name" class="form-control mb-2" placeholder="Tên món" required />
+            <input type="number" name="price" class="form-control mb-2" placeholder="Giá" min="0" step="1000" required />
+            <input type="text" name="imageUrl" class="form-control mb-2" placeholder="URL hình ảnh" />
+            <select name="size" class="form-select mb-2">
+                <option value="S">S</option><option value="M" selected>M</option><option value="L">L</option>
+            </select>
+            <select name="iceLevel" class="form-select mb-2">
+                <option>Không đá</option><option>Ít đá</option><option selected>Đá vừa</option><option>Nhiều đá</option>
+            </select>
+            <select name="sugarLevel" class="form-select mb-2">
+                <option>Không đường</option><option>Ít đường</option><option selected>Ngọt vừa</option><option>Ngọt nhiều</option>
+            </select>
+
+            <div class="border rounded p-2 mb-2 bg-light recipe-builder">
+                <small class="text-muted">Công thức (định lượng nguyên liệu cho 1 đơn vị):</small>
+                <div class="recipe-rows"></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mt-1 add-recipe-row">+ Thêm nguyên liệu</button>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Thêm món nước</button>
+        </form>
+    </div>
+    <div class="col-md-6">
+        <h5>Thêm món ăn mới</h5>
+        <form asp-action="AddFood" method="post">
+            <input type="text" name="name" class="form-control mb-2" placeholder="Tên món" required />
+            <input type="number" name="price" class="form-control mb-2" placeholder="Giá" min="0" step="1000" required />
+            <input type="text" name="imageUrl" class="form-control mb-2" placeholder="URL hình ảnh" />
+            <select name="spicyLevel" class="form-select mb-2">
+                <option value="MILD">MILD</option><option value="MEDIUM">MEDIUM</option><option value="HOT">HOT</option>
+            </select>
+            <input type="text" name="notes" class="form-control mb-2" placeholder="Ghi chú" />
+
+            <div class="border rounded p-2 mb-2 bg-light recipe-builder">
+                <small class="text-muted">Công thức (định lượng nguyên liệu cho 1 đơn vị):</small>
+                <div class="recipe-rows"></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mt-1 add-recipe-row">+ Thêm nguyên liệu</button>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Thêm món ăn</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Sinh động các dòng công thức (ingredientId / quantity / unit) cho 2 form "Thêm món mới".
+    // Dùng cùng tên field lặp lại (không đánh index) — ASP.NET Core model binder tự gom
+    // các input cùng tên thành long[]/decimal[]/string[] theo đúng thứ tự xuất hiện trong form.
+    var ingredientOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(allIngredients.Select(i => new { id = i.GetIngredientID(), label = i.GetName() + " (" + i.GetUnit() + ")" })));
+
+    document.querySelectorAll(".recipe-builder").forEach(function (builder) {
+        var rowsContainer = builder.querySelector(".recipe-rows");
+        builder.querySelector(".add-recipe-row").addEventListener("click", function () {
+            var row = document.createElement("div");
+            row.className = "d-flex gap-1 align-items-center mt-1";
+
+            var select = document.createElement("select");
+            select.name = "ingredientId";
+            select.className = "form-select form-select-sm";
+            select.style.width = "160px";
+            ingredientOptions.forEach(function (opt) {
+                var o = document.createElement("option");
+                o.value = opt.id;
+                o.textContent = opt.label;
+                select.appendChild(o);
+            });
+
+            var qty = document.createElement("input");
+            qty.type = "number"; qty.step = "0.001"; qty.min = "0";
+            qty.name = "quantity"; qty.className = "form-control form-control-sm";
+            qty.style.width = "90px"; qty.placeholder = "Số lượng";
+
+            var unit = document.createElement("input");
+            unit.type = "text"; unit.name = "unit";
+            unit.className = "form-control form-control-sm";
+            unit.style.width = "70px"; unit.placeholder = "Đơn vị";
+
+            var removeBtn = document.createElement("button");
+            removeBtn.type = "button"; removeBtn.className = "btn btn-sm btn-outline-danger";
+            removeBtn.textContent = "x";
+            removeBtn.addEventListener("click", function () { row.remove(); });
+
+            row.appendChild(select); row.appendChild(qty); row.appendChild(unit); row.appendChild(removeBtn);
+            rowsContainer.appendChild(row);
+        });
+    });
+</script>

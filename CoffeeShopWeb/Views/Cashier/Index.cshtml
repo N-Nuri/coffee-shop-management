@@ -1,0 +1,70 @@
+@using CoffeeShopModel
+@{
+    ViewData["Title"] = "Chọn bàn";
+    var tables = (List<Table>)ViewBag.Tables;
+    var occupiedTableIds = (HashSet<long>)ViewBag.OccupiedTableIds;
+}
+<h3 class="mb-0">Chọn bàn</h3>
+<p class="text-muted small mb-3">Bấm vào 1 bàn để tạo đơn mới, hoặc mở lại đơn đang phục vụ của chính bạn tại bàn đó.</p>
+
+@foreach (var g in tables.GroupBy(t => t.GetArea().GetName())) {
+    <h6 class="text-muted text-uppercase small mt-2">@g.Key</h6>
+    <div class="table-grid mb-3">
+        @foreach (var t in g) {
+            var occupied = occupiedTableIds.Contains(t.GetTableID());
+            <form asp-action="CreateOrder" method="post" class="table-card-form">
+                <input type="hidden" name="tableId" value="@t.GetTableID()" />
+                <button type="submit" class="table-card @(occupied ? "table-card-occupied" : "table-card-free")">
+                    <span class="table-card-name">@t.GetName()</span>
+                    <span class="table-card-status">@(occupied ? "Đang phục vụ" : "Trống")</span>
+                </button>
+            </form>
+        }
+    </div>
+}
+
+<style>
+    .table-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .table-card {
+        width: 110px;
+        height: 80px;
+        border-radius: 10px;
+        border: 2px solid;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-weight: 600;
+        transition: transform .1s ease;
+    }
+    .table-card:active {
+        transform: scale(0.96);
+    }
+    .table-card-name {
+        font-size: 1.05rem;
+    }
+    .table-card-status {
+        font-size: .72rem;
+        font-weight: 400;
+        opacity: .85;
+    }
+    .table-card-free {
+        background-color: #e9f9ee;
+        border-color: #28a745;
+        color: #1e7e34;
+    }
+    .table-card-occupied {
+        background-color: #fff3e0;
+        border-color: #fd7e14;
+        color: #b45309;
+    }
+</style>
+
+@* Đồng bộ gần tức thời trạng thái Trống/Đang phục vụ: hỏi máy chủ mỗi giây, chỉ tải lại khi có đơn đổi trạng thái.
+   Mỗi thẻ Bàn là 1 nút bấm-là-gửi-ngay nên không có nguy cơ mất lựa chọn dở dang. *@
+@await Html.PartialAsync("_StatePoll")

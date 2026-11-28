@@ -1,0 +1,114 @@
+@using CoffeeShopModel
+@using CoffeeShopBLL
+@{
+    ViewData["Title"] = "Đơn hàng trong ca";
+    var paged = (PagedResult<Order>)ViewBag.Paged;
+    var query = (string)ViewBag.Query;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Đơn hàng trong ca</h3>
+    <a asp-action="CashOut" class="btn btn-outline-dark">Báo cáo kết ca</a>
+</div>
+
+<form method="get" asp-action="Orders" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input type="search" name="q" value="@query" class="form-control"
+               placeholder="Tìm theo mã đơn, bàn, khu vực hoặc trạng thái (vd: 12, bàn 3, hủy, xong)" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-dark">Tìm kiếm</button>
+        @if (!string.IsNullOrEmpty(query)) {
+            <a asp-action="Orders" class="btn btn-outline-secondary">Xóa bộ lọc</a>
+        }
+    </div>
+</form>
+
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>Mã đơn</th>
+            <th>Bàn</th>
+            <th>Ngày giờ tạo</th>
+            <th>Trạng thái</th>
+            <th>Tổng tiền</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody>
+    @if (!paged.Items.Any()) {
+        <tr><td colspan="6" class="text-center text-muted">@(string.IsNullOrEmpty(query) ? "Chưa có đơn hàng nào trong ca." : "Không có đơn hàng nào khớp với từ khóa.")</td></tr>
+    }
+    @foreach (var o in paged.Items) {
+        <tr>
+            <td>#@o.GetOrderID()</td>
+            <td>@(o.GetTable() != null ? o.GetTable().GetName() + " (" + o.GetTable().GetArea().GetName() + ")" : "—")</td>
+            <td>@o.GetCreatedAt().ToString("dd/MM/yyyy HH:mm:ss")</td>
+            <td>
+                @{
+                    // Màu theo SRS: Waiting=gray, Preparing=yellow, Done=green, Cancelled=red
+                    // (Draft không còn xuất hiện ở danh sách này, nhưng giữ case để code thủ vững nếu tái dùng)
+                    var badge = o.GetStatus() switch {
+                        OrderStatus.Draft => "light text-dark border",
+                        OrderStatus.Waiting => "secondary",
+                        OrderStatus.Preparing => "warning",
+                        OrderStatus.Done => "success",
+                        OrderStatus.Cancelled => "danger",
+                        _ => "light"
+                    };
+                }
+                <span class="badge bg-@badge">@o.GetStatus()</span>
+            </td>
+            <td>@o.CalculateTotalAmount().ToString("N0") đ</td>
+            <td>
+                <a asp-action="Detail" asp-route-orderId="@o.GetOrderID()" class="btn btn-sm btn-primary">Chi tiết</a>
+                @if (o.CanBeCancelledByCashier()) {
+                    <form asp-action="Cancel" method="post" class="d-inline cancel-order-form">
+                        <input type="hidden" name="orderId" value="@o.GetOrderID()" />
+                        <input type="hidden" name="reason" class="cancel-reason-input" />
+                        <button type="submit" class="btn btn-sm btn-danger">Hủy đơn</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<div class="d-flex justify-content-between align-items-center">
+    <span class="text-muted small">
+        @paged.TotalCount đơn · Trang @paged.Page / @paged.TotalPages
+    </span>
+    <nav aria-label="Phân trang đơn hàng">
+        <ul class="pagination mb-0">
+            <li class="page-item @(paged.HasPrevious ? "" : "disabled")">
+                @if (paged.HasPrevious) {
+                    <a class="page-link" asp-action="Orders" asp-route-q="@query" asp-route-page="@(paged.Page - 1)">« Previous</a>
+                } else {
+                    <span class="page-link">« Previous</span>
+                }
+            </li>
+            <li class="page-item @(paged.HasNext ? "" : "disabled")">
+                @if (paged.HasNext) {
+                    <a class="page-link" asp-action="Orders" asp-route-q="@query" asp-route-page="@(paged.Page + 1)">Next »</a>
+                } else {
+                    <span class="page-link">Next »</span>
+                }
+            </li>
+        </ul>
+    </nav>
+</div>
+
+<script>
+    // Bắt buộc nhập lý do hủy đơn (audit trail) trước khi submit
+    document.querySelectorAll(".cancel-order-form").forEach(function (form) {
+        form.addEventListener("submit", function (e) {
+            var reason = prompt("Vui lòng nhập lý do hủy đơn:");
+            if (!reason || !reason.trim()) {
+                e.preventDefault();
+                return;
+            }
+            form.querySelector(".cancel-reason-input").value = reason.trim();
+        });
+    });
+</script>
+@await Html.PartialAsync("_StatePoll")

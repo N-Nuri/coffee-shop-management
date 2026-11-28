@@ -1,0 +1,189 @@
+@using CoffeeShopModel
+@using CoffeeShopBLL
+@{
+    ViewData["Title"] = "Chi tiết đơn hàng";
+    var order = (Order)ViewBag.Order;
+    var products = (List<Product>)ViewBag.Products;
+}
+<h3>Đơn hàng #@order.GetOrderID() — <span class="text-muted">@order.GetStatus()</span></h3>
+<p class="text-muted">
+    Tạo lúc: @order.GetCreatedAt().ToString("dd/MM/yyyy HH:mm:ss")
+    @if (order.GetTable() != null) {
+        <text> — Bàn: @order.GetTable().GetName() (@order.GetTable().GetArea().GetName())</text>
+    }
+</p>
+
+@if (order.GetStatus() == OrderStatus.Draft) {
+    <form asp-action="DiscardDraft" method="post" class="mb-3"
+          onsubmit="return confirm('Hủy giỏ hàng nháp này? Hành động không thể hoàn tác.');">
+        <input type="hidden" name="orderId" value="@order.GetOrderID()" />
+        <button type="submit" class="btn btn-sm btn-outline-danger">Hủy giỏ hàng nháp</button>
+    </form>
+}
+
+<div class="row">
+    <div class="col-md-7">
+        <h5>Giỏ hàng</h5>
+        <table class="table table-sm table-bordered">
+            <thead><tr><th>Món</th><th>SL</th><th>Ghi chú</th><th>Giá</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var item in order.GetItems()) {
+                <tr>
+                    <td>@item.GetProduct().GetName()</td>
+                    <td>@item.GetQuantity()</td>
+                    <td style="white-space: pre-line">@item.GetSpecialNote()</td>
+                    <td>@item.CalculateItemPrice().ToString("N0") đ</td>
+                    <td>
+                        @if (order.GetStatus() == OrderStatus.Draft) {
+                            <form asp-action="RemoveItem" method="post" class="d-inline">
+                                <input type="hidden" name="orderId" value="@order.GetOrderID()" />
+                                <input type="hidden" name="orderItemId" value="@item.GetOrderItemID()" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        <h5 class="text-end">Tổng tiền (tạm tính): @(((decimal)ViewBag.PreviewTotal).ToString("N0")) đ</h5>
+        @if (order.GetTable() != null) {
+            <p class="text-end text-muted small">
+                (đã gồm phụ thu khu vực @order.GetTable().GetArea().GetZoneSurcharge().ToString("N0")đ
+                @if ((bool)ViewBag.LiveMusicApplicableNow) { <text>+ phụ thu giờ nhạc sống cuối tuần</text> })
+            </p>
+        }
+
+        @if (order.GetStatus() == OrderStatus.Draft) {
+            <form asp-action="Pay" method="post" class="border p-3 rounded bg-light">
+                <input type="hidden" name="orderId" value="@order.GetOrderID()" />
+                <div class="mb-2">
+                    <label class="form-label">Số tiền khách đưa</label>
+                    <input type="number" name="amountReceived" class="form-control" min="0" step="1000" required />
+                </div>
+                <button type="submit" class="btn btn-success">Xác nhận thanh toán</button>
+            </form>
+        }
+    </div>
+
+    <div class="col-md-5">
+        <h5>Thực đơn</h5>
+        @if (order.GetStatus() == OrderStatus.Draft) {
+            <form asp-action="AddItem" method="post" id="addItemForm">
+                <input type="hidden" name="orderId" value="@order.GetOrderID()" />
+                <div class="mb-2">
+                    <input type="search" id="productSearch" class="form-control" autocomplete="off"
+                           placeholder="Tìm món theo tên hoặc mã (vd: cà phê, 4)" />
+                </div>
+                <div class="mb-2">
+                    <select name="productId" id="productSelect" class="form-select">
+                        @foreach (var p in products) {
+                            if (p.IsTempLocked()) {
+                                <option value="@p.GetProductID()" data-type="@p.GetType().Name" data-search="@p.GetName() @p.GetProductID()" disabled>#@p.GetProductID() · @p.GetName() — Hết hàng (khóa tạm)</option>
+                            } else {
+                                <option value="@p.GetProductID()" data-type="@p.GetType().Name" data-search="@p.GetName() @p.GetProductID()">#@p.GetProductID() · @p.GetName() — @p.GetPrice().ToString("N0") đ</option>
+                            }
+                        }
+                    </select>
+                    <div id="noProductMatch" class="text-danger small mt-1" style="display:none">Không tìm thấy món nào khớp.</div>
+                </div>
+                <div class="mb-2">
+                    <input type="number" name="quantity" value="1" min="1" class="form-control" placeholder="Số lượng" />
+                </div>
+
+                @* Tùy chọn riêng cho đồ uống (SRS 3.1.2): chỉ hiện khi món đang chọn là đồ uống *@
+                <div id="drinkOptions" style="display:none">
+                    <div class="row g-2 mb-2">
+                        <div class="col-4">
+                            <label class="form-label small mb-0">Size</label>
+                            <select name="size" class="form-select form-select-sm">
+                                <option value="">(mặc định)</option>
+                                @foreach (var s in OrderOptions.Sizes) { <option value="@s">@s</option> }
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small mb-0">Đá</label>
+                            <select name="iceLevel" class="form-select form-select-sm">
+                                <option value="">(mặc định)</option>
+                                @foreach (var s in OrderOptions.IceLevels) { <option value="@s">@s</option> }
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small mb-0">Đường</label>
+                            <select name="sugarLevel" class="form-select form-select-sm">
+                                <option value="">(mặc định)</option>
+                                @foreach (var s in OrderOptions.SugarLevels) { <option value="@s">@s</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-0">Topping (có thể chọn nhiều)</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            @for (int ti = 0; ti < OrderOptions.Toppings.Length; ti++) {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="toppings" value="@OrderOptions.Toppings[ti]" id="top-@ti" />
+                                    <label class="form-check-label small" for="top-@ti">@OrderOptions.Toppings[ti]</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <input type="text" name="specialNote" class="form-control" placeholder="Ghi chú thêm (ít sữa, không hành...)" />
+                </div>
+                <button type="submit" id="addItemBtn" class="btn btn-primary w-100">Thêm vào đơn</button>
+            </form>
+        }
+    </div>
+</div>
+
+<a asp-action="Index" class="btn btn-link mt-3">← Quay lại danh sách</a>
+
+<script>
+    (function () {
+        var select = document.getElementById("productSelect");
+        if (!select) return;                                   // đơn đã thanh toán: không có form gọi món
+        var search = document.getElementById("productSearch");
+        var drinkOptions = document.getElementById("drinkOptions");
+        var noMatch = document.getElementById("noProductMatch");
+        var addBtn = document.getElementById("addItemBtn");
+        var all = Array.prototype.slice.call(select.options);  // danh sách món gốc
+
+        // Bỏ dấu tiếng Việt + chữ thường để gõ "ca phe" vẫn tìm ra "Cà phê"
+        function norm(s) {
+            return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase().trim();
+        }
+
+        function updateDrinkOptions() {
+            var opt = select.options[select.selectedIndex];
+            var isDrink = !!opt && opt.getAttribute("data-type") === "Drink";
+            drinkOptions.style.display = isDrink ? "" : "none";
+            if (!isDrink) {                                    // đổi sang món ăn: xóa lựa chọn đồ uống đã chọn dở
+                drinkOptions.querySelectorAll("select").forEach(function (s) { s.value = ""; });
+                drinkOptions.querySelectorAll("input[type=checkbox]").forEach(function (c) { c.checked = false; });
+            }
+        }
+
+        function applyFilter() {
+            var q = norm(search.value);
+            var current = select.value;
+            var matches = all.filter(function (o) { return q === "" || norm(o.getAttribute("data-search")).indexOf(q) >= 0; });
+            select.innerHTML = "";
+            matches.forEach(function (o) { select.appendChild(o); });
+            var keep = matches.filter(function (o) { return o.value === current && !o.disabled; })[0]
+                    || matches.filter(function (o) { return !o.disabled; })[0];
+            if (keep) select.value = keep.value;
+            var none = matches.length === 0;
+            noMatch.style.display = none ? "" : "none";
+            addBtn.disabled = none || !matches.some(function (o) { return !o.disabled; });
+            updateDrinkOptions();
+        }
+
+        search.addEventListener("input", applyFilter);
+        select.addEventListener("change", updateDrinkOptions);
+        // Enter trong ô tìm kiếm không được gửi form (chỉ chọn món đầu tiên khớp)
+        search.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+        updateDrinkOptions();
+    })();
+</script>

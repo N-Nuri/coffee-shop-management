@@ -1,0 +1,32 @@
+@using CoffeeShopBLL
+@{
+    ViewData["Title"] = "Báo cáo kết ca";
+    var summary = (ShiftSummary)ViewBag.Summary;
+}
+<h3>Báo cáo kết ca</h3>
+
+<table class="table table-bordered col-md-5 mb-4">
+    <tr><th>Số hóa đơn đã tạo (không tính đơn hủy)</th><td>@summary.TotalInvoices</td></tr>
+    <tr><th>Số hóa đơn đã hủy</th><td>@summary.CancelledInvoices</td></tr>
+    <tr class="table-light"><th>Doanh thu hệ thống tính được (để đối chiếu)</th>
+        <td class="fw-bold fs-5">@summary.SystemCash.ToString("N0") đ</td></tr>
+</table>
+
+@if (summary.HasUnfinishedOrders) {
+    <div class="alert alert-warning col-md-5">
+        Vẫn còn đơn hàng đang chờ pha chế / đang pha chế trong ca này — vui lòng xử lý xong (hoặc hủy)
+        trước khi kết ca, nếu không hệ thống sẽ chặn xác nhận.
+    </div>
+}
+
+<form asp-action="CashOut" method="post" class="col-md-5">
+    <div class="mb-3">
+        <label class="form-label">Số tiền mặt thực tế trong két</label>
+        <input type="number" name="actualCash" class="form-control" min="0" step="1000" required />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Ghi chú (bắt buộc nếu có chênh lệch)</label>
+        <textarea name="note" class="form-control"></textarea>
+    </div>
+    <button type="submit" class="btn btn-dark">Xác nhận kết ca</button>
+</form>

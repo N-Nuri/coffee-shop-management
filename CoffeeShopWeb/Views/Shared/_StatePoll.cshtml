@@ -1,0 +1,27 @@
+@* Cập nhật gần tức thời (SRS 2.4.1, trễ ~1 giây): hỏi "phiên bản trạng thái" mỗi giây và CHỈ tải lại trang khi
+   phiên bản đổi. Phiên bản ban đầu do máy chủ nhúng sẵn lúc render nên không bỏ sót thay đổi xảy ra giữa
+   lúc render và lần hỏi đầu tiên. Không có thay đổi thì không tải lại (hết nhấp nháy và đỡ tải máy chủ). *@
+@{
+    var pollUrl = (string?)ViewBag.PollUrl;
+    var pollVersion = (string?)ViewBag.PollVersion;
+}
+@if (!string.IsNullOrEmpty(pollUrl)) {
+<script>
+    (function () {
+        var url = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(pollUrl));
+        var last = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(pollVersion ?? string.Empty));
+        var failures = 0;
+        window.__pollTicks = 0;   // dùng để kiểm thử
+        function tick() {
+            fetch(url, { cache: "no-store", credentials: "same-origin" })
+                .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+                .then(function (d) {
+                    failures = 0; window.__pollTicks++;
+                    if (d.v !== last) window.location.reload();
+                })
+                .catch(function () { failures++; if (failures >= 5) clearInterval(timer); });   // hết phiên / mất mạng thì dừng hỏi
+        }
+        var timer = setInterval(tick, 1000);
+    })();
+</script>
+}

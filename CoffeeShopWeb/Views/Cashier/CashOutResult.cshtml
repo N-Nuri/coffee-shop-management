@@ -1,0 +1,14 @@
+@using CoffeeShopModel
+@model ShiftReport
+@{
+    ViewData["Title"] = "Kết quả kết ca";
+}
+<h3>Kết quả kết ca</h3>
+<table class="table table-bordered col-md-6">
+    <tr><th>Thời điểm kết ca</th><td>@Model.GetShiftDate().ToString("dd/MM/yyyy HH:mm:ss")</td></tr>
+    <tr><th>Doanh thu theo hệ thống</th><td>@Model.GetSystemCash().ToString("N0") đ</td></tr>
+    <tr><th>Tiền mặt thực tế</th><td>@Model.GetActualCash().ToString("N0") đ</td></tr>
+    <tr><th>Chênh lệch</th><td>@Model.GetDifference().ToString("N0") đ</td></tr>
+    <tr><th>Ghi chú</th><td>@Model.GetNote()</td></tr>
+</table>
+<a asp-action="Index" class="btn btn-primary">Quay lại danh sách đơn</a>

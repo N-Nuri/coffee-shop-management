@@ -1,0 +1,88 @@
+@using CoffeeShopModel
+@{
+    ViewData["Title"] = "Quản lý kho";
+    var lowStock = (List<Ingredient>)ViewBag.LowStock;
+    var all = (List<Ingredient>)ViewBag.AllIngredients;
+}
+<h3>Quản lý kho nguyên liệu</h3>
+
+@if (lowStock.Any()) {
+    <div class="alert alert-danger">
+        <strong>Cảnh báo tồn kho thấp:</strong>
+        @string.Join(", ", lowStock.Select(i => i.GetName()))
+    </div>
+}
+
+<table class="table table-bordered align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>Mã</th>
+            <th>Nguyên liệu</th>
+            <th>Nhà cung cấp</th>
+            <th class="text-end">Mức tối thiểu</th>
+            <th class="text-end">Tồn kho</th>
+            <th class="text-end">Đơn vị</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var i in all) {
+        var formId = "ing-" + i.GetIngredientID();
+        <tr class="@(i.IsBelowMinimum() ? "table-danger" : "")">
+            <td>
+                @i.GetIngredientID()
+                <form id="@formId" asp-action="UpdateIngredient" method="post">
+                    <input type="hidden" name="ingredientId" value="@i.GetIngredientID()" />
+                </form>
+            </td>
+            <td><input form="@formId" type="text" name="name" value="@i.GetName()" class="form-control form-control-sm" placeholder="Tên" /></td>
+            <td><input form="@formId" type="text" name="suplier" value="@i.GetSupplier()" class="form-control form-control-sm" placeholder="Nhà cung cấp" /></td>
+            <td><input form="@formId" type="number" name="minimumStock" value="@i.GetMinimumStock()" step="0.01" class="form-control form-control-sm text-end" /></td>
+            <td class="text-end">@i.GetCurrentStock()</td>
+            <td class="text-end"><input form="@formId" type="text" name="unit" value="@i.GetUnit()" class="form-control form-control-sm text-end ms-auto" style="width:90px" placeholder="Đơn vị" /></td>
+            <td><button form="@formId" type="submit" class="btn btn-sm btn-outline-primary">Lưu</button></td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<div class="row">
+    <div class="col-md-4">
+        <h5>Thêm nguyên liệu mới</h5>
+        <form asp-action="AddIngredient" method="post">
+            <input type="text" name="name" class="form-control mb-2" placeholder="Tên" required />
+            <input type="text" name="supplier" class="form-control mb-2" placeholder="Nhà cung cấp" />
+            <input type="text" name="unit" class="form-control mb-2" placeholder="Đơn vị (kg, lít...)" required />
+            <input type="number" name="currentStock" class="form-control mb-2" placeholder="Tồn kho hiện tại" step="0.01" required />
+            <input type="number" name="minimumStock" class="form-control mb-2" placeholder="Mức tối thiểu" step="0.01" required />
+            <button type="submit" class="btn btn-secondary">Thêm</button>
+        </form>
+    </div>
+    <div class="col-md-4">
+        <h5>Phiếu nhập kho</h5>
+        <form asp-action="ReceiveGoods" method="post">
+            <select name="ingredientId" class="form-select mb-2">
+                @foreach (var i in all) { <option value="@i.GetIngredientID()">@i.GetName()</option> }
+            </select>
+            <input type="number" name="quantity" class="form-control mb-2" placeholder="Số lượng nhập" step="0.01" required />
+            <input type="number" name="unitPrice" class="form-control mb-2" placeholder="Đơn giá" step="1000" required />
+            <input type="text" name="supplierName" class="form-control mb-2" placeholder="Nhà cung cấp" />
+            <button type="submit" class="btn btn-success">Lập phiếu nhập</button>
+        </form>
+    </div>
+    <div class="col-md-4">
+        <h5>Phiếu xuất hủy kho</h5>
+        <form asp-action="IssueGoods" method="post">
+            <select name="ingredientId" class="form-select mb-2">
+                @foreach (var i in all) { <option value="@i.GetIngredientID()">@i.GetName()</option> }
+            </select>
+            <input type="number" name="quantity" class="form-control mb-2" placeholder="Số lượng xuất hủy" step="0.01" required />
+            <select name="reason" class="form-select mb-2">
+                <option value="EXPIRED">Hết hạn</option>
+                <option value="BROKEN">Hỏng</option>
+                <option value="DAMAGED">Vỡ/Hư hại</option>
+            </select>
+            <button type="submit" class="btn btn-danger">Lập phiếu xuất hủy</button>
+        </form>
+    </div>
+</div>

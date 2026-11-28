@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Coffee Shop Management System</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-dark bg-dark mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-controller="Account" asp-action="Login">☕ CMS</a>
+                @{
+                    var role = Context.Session.GetString("Role");
+                    var fullName = Context.Session.GetString("FullName");
+                }
+                @if (!string.IsNullOrEmpty(role)) {
+                    <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                        <ul class="navbar-nav flex-grow-1">
+                            @if (role == "Cashier") {
+                                <li class="nav-item"><a class="nav-link text-white" asp-controller="Cashier" asp-action="Index">Chọn bàn</a></li>
+                                <li class="nav-item"><a class="nav-link text-white" asp-controller="Cashier" asp-action="Orders">Đơn hàng trong ca</a></li>
+                            }
+                            @if (role == "Barista") {
+                                <li class="nav-item"><a class="nav-link text-white" asp-controller="Barista" asp-action="Index">Hàng đợi pha chế</a></li>
+                            }
+                            @if (role == "Manager") {
+                                <li class="nav-item"><a class="nav-link text-white" asp-controller="Manager" asp-action="Staff">Nhân sự</a></li>
+                                <li class="nav-item"><a class="nav-link text-white" asp-controller="Manager" asp-action="Menu">Thực đơn</a></li>
+                                <li class="nav-item"><a class="nav-link text-white" asp-controller="Manager" asp-action="Stock">Kho</a></li>
+                                <li class="nav-item"><a class="nav-link text-white" asp-controller="Manager" asp-action="Areas">Khu vực &amp; Bàn</a></li>
+                                <li class="nav-item"><a class="nav-link text-white" asp-controller="Manager" asp-action="Report">Báo cáo</a></li>
+                            }
+                        </ul>
+                        <a class="nav-link text-white me-3" asp-controller="Notification" asp-action="Index">🔔 Thông báo</a>
+                        <span class="navbar-text text-white me-3">@fullName (@role)</span>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex">
+                            <button class="btn btn-outline-light btn-sm" type="submit">Đăng xuất</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </nav>
+    </header>
+    <div class="container">
+        @if (TempData["Error"] != null) {
+            <div class="alert alert-danger">@TempData["Error"]</div>
+        }
+        @if (TempData["Success"] != null) {
+            <div class="alert alert-success">@TempData["Success"]</div>
+        }
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

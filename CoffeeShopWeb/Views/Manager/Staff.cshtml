@@ -1,0 +1,71 @@
+@using CoffeeShopModel
+@{
+    ViewData["Title"] = "Quản lý nhân sự";
+    var staffList = (List<Staff>)ViewBag.StaffList;
+    var myId = Context.Session.GetString("StaffId");   // Quản lý không được tự khóa chính mình
+}
+<h3>Danh sách nhân viên</h3>
+<table class="table table-bordered align-middle">
+    <thead class="table-dark"><tr><th>Mã NV</th><th>Họ tên</th><th>Username</th><th>Vai trò</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
+    <tbody>
+    @foreach (var s in staffList) {
+        bool active = s.IsActive();
+        <tr>
+            <td>@s.GetStaffID()</td>
+            <td>
+                <form asp-action="UpdateStaff" method="post" class="d-flex gap-1">
+                    <input type="hidden" name="staffId" value="@s.GetStaffID()" />
+                    <input type="text" name="fullName" value="@s.GetFullName()" class="form-control form-control-sm" style="width:140px" />
+                    <input type="password" name="newPassword" class="form-control form-control-sm" style="width:120px" placeholder="Mật khẩu mới (bỏ trống nếu giữ)" />
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
+                </form>
+            </td>
+            <td>@s.GetUserName()</td>
+            <td>@s.GetType().Name</td>
+            <td>
+                @if (active) {
+                    <span class="badge bg-success">Hoạt động</span>
+                } else {
+                    <span class="badge bg-danger">Đã khóa</span>
+                }
+            </td>
+            <td>
+                @if (s.GetStaffID().ToString() == myId) {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Quản lý không thể tự khóa tài khoản của chính mình">Tài khoản của bạn</button>
+                } else {
+                    <form asp-action="ToggleStaffLock" method="post">
+                        <input type="hidden" name="staffId" value="@s.GetStaffID()" />
+                        <input type="hidden" name="currentlyActive" value="@active.ToString().ToLower()" />
+                        <button type="submit" class="btn btn-sm @(active ? "btn-danger" : "btn-success")">
+                            @(active ? "Khóa tài khoản" : "Mở khóa")
+                        </button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<div class="row">
+    <div class="col-md-5">
+        <h5>Đăng ký tài khoản Cashier</h5>
+        <form asp-action="RegisterCashier" method="post">
+            <input type="text" name="fullName" class="form-control mb-2" placeholder="Họ tên" required />
+            <input type="text" name="userName" class="form-control mb-2" placeholder="Username" required />
+            <input type="password" name="password" class="form-control mb-2" placeholder="Password (>= 8 ký tự)" required />
+            <input type="password" name="confirmPassword" class="form-control mb-2" placeholder="Nhập lại password" required />
+            <button type="submit" class="btn btn-primary">Đăng ký</button>
+        </form>
+    </div>
+    <div class="col-md-5">
+        <h5>Đăng ký tài khoản Barista</h5>
+        <form asp-action="RegisterBarista" method="post">
+            <input type="text" name="fullName" class="form-control mb-2" placeholder="Họ tên" required />
+            <input type="text" name="userName" class="form-control mb-2" placeholder="Username" required />
+            <input type="password" name="password" class="form-control mb-2" placeholder="Password (>= 8 ký tự)" required />
+            <input type="password" name="confirmPassword" class="form-control mb-2" placeholder="Nhập lại password" required />
+            <button type="submit" class="btn btn-primary">Đăng ký</button>
+        </form>
+    </div>
+</div>

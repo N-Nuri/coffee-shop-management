@@ -1,0 +1,133 @@
+@using CoffeeShopModel
+@using CoffeeShopBLL
+@{
+    ViewData["Title"] = "Báo cáo doanh thu";
+    DateTime from = ViewBag.From;
+    DateTime to = ViewBag.To;
+    decimal revenue = ViewBag.Revenue;
+    string groupBy = ViewBag.GroupBy;
+    long? cashierId = ViewBag.CashierId;
+    var cashiers = (List<Cashier>)ViewBag.Cashiers;
+    var series = (List<RevenuePoint>)ViewBag.Series;
+    var consumption = (List<IngredientUsage>)ViewBag.Consumption;
+    var topSellers = (List<(Product Product, int TotalSold)>)ViewBag.TopSellers;
+    var shiftReports = (List<ShiftReport>)ViewBag.ShiftReports;
+
+    decimal maxRevenue = series.Count == 0 ? 0 : series.Max(p => p.Revenue);
+    bool noData = series.All(p => p.OrderCount == 0);
+    const int chartHeight = 200;   // chiều cao vùng cột (px)
+    string groupLabel = groupBy == "week" ? "tuần" : groupBy == "month" ? "tháng" : "ngày";
+}
+<h3>Báo cáo doanh thu &amp; vận hành</h3>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-auto">
+        <label class="form-label small mb-0">Từ ngày</label>
+        <input type="date" name="from" class="form-control" value="@from.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">Đến ngày</label>
+        <input type="date" name="to" class="form-control" value="@to.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">Xem theo</label>
+        <select name="groupBy" class="form-select">
+            <option value="day" selected="@(groupBy == "day")">Ngày</option>
+            <option value="week" selected="@(groupBy == "week")">Tuần</option>
+            <option value="month" selected="@(groupBy == "month")">Tháng</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">Nhân viên (ca)</label>
+        <select name="cashierId" class="form-select">
+            <option value="">Tất cả thu ngân</option>
+            @foreach (var c in cashiers) {
+                <option value="@c.GetStaffID()" selected="@(cashierId == c.GetStaffID())">@c.GetFullName() (@c.GetUserName())</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-dark">Xem báo cáo</button>
+    </div>
+</form>
+
+<h4>Tổng doanh thu: @revenue.ToString("N0") đ</h4>
+
+<h5 class="mt-4">Biểu đồ doanh thu theo @groupLabel</h5>
+@if (noData) {
+    <div class="alert alert-secondary py-2">Không có dữ liệu hóa đơn phát sinh trong thời gian này.</div>
+}
+<div class="border rounded p-3 bg-white" id="revenueChart" style="overflow-x:auto">
+    <div class="d-flex align-items-end gap-1" style="height:@(chartHeight + 24)px; min-width:@(Math.Max(series.Count * 34, 200))px">
+        @foreach (var pt in series) {
+            int barPx = maxRevenue <= 0 ? 2 : Math.Max(2, (int)Math.Round((double)(pt.Revenue / maxRevenue) * chartHeight));
+            <div class="d-flex flex-column align-items-center justify-content-end flex-fill" style="min-width:30px; height:100%"
+                 title="@pt.Label: @pt.Revenue.ToString("N0") đ (@pt.OrderCount đơn)">
+                @if (series.Count <= 14 && pt.Revenue > 0) {
+                    <span class="small text-muted" style="font-size:.7rem">@((pt.Revenue / 1000).ToString("N0"))k</span>
+                }
+                <div class="rev-bar" data-revenue="@pt.Revenue" style="width:70%; height:@(barPx)px; background:@(pt.Revenue > 0 ? "#9A531C" : "#d9d9d9"); border-radius:3px 3px 0 0"></div>
+            </div>
+        }
+    </div>
+    <div class="d-flex gap-1" style="min-width:@(Math.Max(series.Count * 34, 200))px">
+        @foreach (var pt in series) {
+            <div class="flex-fill text-center text-muted" style="min-width:30px; font-size:.65rem; line-height:1.1">@pt.Label</div>
+        }
+    </div>
+</div>
+<p class="text-muted small mt-1">Chỉ tính đơn đã thanh toán (đang chờ, đang pha hoặc đã xong); đơn nháp và đơn đã hủy không tính vào doanh thu.</p>
+
+<h5 class="mt-4">Nguyên liệu tiêu hao ước tính</h5>
+<p class="text-muted small mb-1">Ước tính theo số ly đã bán trong khoảng thời gian × định lượng công thức hiện hành (không tính đơn đã hủy). Dùng để đối chiếu với tồn kho thực tế.</p>
+<table class="table table-bordered col-md-8" id="consumptionTable">
+    <thead class="table-dark"><tr><th>Nguyên liệu</th><th>Tiêu hao ước tính</th><th>Tồn kho hiện tại</th></tr></thead>
+    <tbody>
+    @if (!consumption.Any()) {
+        <tr><td colspan="3" class="text-center text-muted">Không có nguyên liệu nào tiêu hao trong thời gian này.</td></tr>
+    }
+    @foreach (var u in consumption) {
+        <tr class="@(u.Ingredient.IsBelowMinimum() ? "table-danger" : "")">
+            <td>@u.Ingredient.GetName()</td>
+            <td>@u.Used.ToString("0.###") @u.Ingredient.GetUnit()</td>
+            <td>@u.CurrentStock.ToString("0.###") @u.Ingredient.GetUnit()@(u.Ingredient.IsBelowMinimum() ? " (dưới mức tối thiểu)" : "")</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<h5 class="mt-4">Top món bán chạy</h5>
+<table class="table table-bordered col-md-6">
+    <thead class="table-dark"><tr><th>Món</th><th>Số lượng bán</th></tr></thead>
+    <tbody>
+    @if (!topSellers.Any()) {
+        <tr><td colspan="2" class="text-center text-muted">Chưa có món nào được bán trong thời gian này.</td></tr>
+    }
+    @foreach (var (product, totalSold) in topSellers) {
+        <tr><td>@product.GetName()</td><td>@totalSold</td></tr>
+    }
+    </tbody>
+</table>
+
+<h5 class="mt-4">Báo cáo kết ca của Cashier</h5>
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr><th>Mã phiếu</th><th>Cashier</th><th>Thời gian</th><th>Doanh thu hệ thống</th><th>Tiền mặt thực tế</th><th>Chênh lệch</th><th>Ghi chú</th></tr>
+    </thead>
+    <tbody>
+    @if (!shiftReports.Any()) {
+        <tr><td colspan="7" class="text-center text-muted">Không có báo cáo kết ca nào trong khoảng thời gian này</td></tr>
+    }
+    @foreach (var r in shiftReports) {
+        <tr class="@(r.GetDifference() != 0 ? "table-warning" : "")">
+            <td>@r.GetReportID()</td>
+            <td>@r.GetCashier().GetFullName()</td>
+            <td>@r.GetShiftDate().ToString("dd/MM/yyyy HH:mm")</td>
+            <td>@r.GetSystemCash().ToString("N0") đ</td>
+            <td>@r.GetActualCash().ToString("N0") đ</td>
+            <td>@r.GetDifference().ToString("N0") đ</td>
+            <td>@r.GetNote()</td>
+        </tr>
+    }
+    </tbody>
+</table>
