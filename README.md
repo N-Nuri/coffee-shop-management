@@ -2,7 +2,7 @@
 
 Đồ án môn **IT Project** - HCMC University of Technology and Engineering, Faculty of Advanced Education.
 
-- Nhóm thực hiện: Nguyen Hong Dao, Nguyen Khoi Nguyen
+- Dự án cá nhân, thực hiện bởi: Nguyen Khoi Nguyen
 
 Hệ thống quản lý quán cà phê nội bộ cho ba vai trò **Thu ngân (Cashier)**, **Pha chế (Barista)** và **Quản lý (Manager)**: gọi món theo bàn, thanh toán có phụ thu khu vực và phụ thu giờ nhạc sống, hàng đợi pha chế FIFO, trừ kho tự động theo công thức, hủy đơn lưu vết (Soft Delete), kết ca đối chiếu tiền mặt, báo cáo doanh thu.
 
