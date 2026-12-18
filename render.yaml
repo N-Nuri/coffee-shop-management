@@ -1,0 +1,17 @@
+# Render Blueprint cho Coffee Shop Management System.
+# Dashboard Render -> New -> Blueprint -> chọn repo này. Xem hướng dẫn trong docs/deploy.md.
+# Tên service quyết định địa chỉ https://<tên>.onrender.com và phải chưa ai dùng; nếu Render báo trùng thì đổi tên.
+services:
+  - type: web
+    name: n-nuri-coffee-shop
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /Account/Login
+    envVars:
+      # Điền tay trong Dashboard (sync: false = không lưu vào git).
+      # Định dạng Npgsql: Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require;Trust Server Certificate=true
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
