@@ -12,11 +12,47 @@ namespace CoffeeShopTests {
     // database TRỐNG (người dùng mới clone dự án), vì 2 đơn mẫu được tạo trên cùng 1 bàn: sau khi đơn 1 được
     // thanh toán, CreateOrder trên cùng bàn trả lại chính đơn 1 (đúng quy tắc chặn trùng đơn) rồi AddItem thất bại.
     public class SeedDataTests {
+        // Hồi quy: seed từng tự gán StaffID = 1 cho quản lý. Postgres không tăng sequence khi khóa được gán tay,
+        // nên nhân viên tiếp theo cũng nhận 1 -> trùng PK_Staff, web sập lúc khởi động trên database trống.
+        // SQLite không lộ lỗi này, nên kiểm tra trực tiếp: seed không được tự gán khóa chính.
         [Fact]
-        public void SeedData_Run_OnEmptyDatabase_CreatesSampleData_AndIsIdempotent() {
+        public void SeedData_Run_OnEmptyDatabase_LetsDatabaseAssignStaffIds() {
             using var connection = new SqliteConnection("DataSource=:memory:");
             connection.Open();
 
+            var assignedIds = new List<long>();
+            using var provider = BuildProvider(connection, services => services.AddScoped<IStaffRepository>(sp =>
+                new RecordingStaffRepository(sp.GetRequiredService<CoffeeShopDbContext>(), assignedIds)));
+
+            using var scope = provider.CreateScope();
+            scope.ServiceProvider.GetRequiredService<CoffeeShopDbContext>().Database.EnsureCreated();
+            SeedData.Run(scope.ServiceProvider);
+
+            Assert.Equal(new long[] { 0, 0, 0 }, assignedIds); // 0 = để database tự sinh
+        }
+
+        private class RecordingStaffRepository : IStaffRepository {
+            private readonly StaffRepository inner;
+            private readonly List<long> assignedIds;
+
+            public RecordingStaffRepository(CoffeeShopDbContext context, List<long> assignedIds) {
+                inner = new StaffRepository(context);
+                this.assignedIds = assignedIds;
+            }
+
+            public void Add(Staff staff) {
+                assignedIds.Add(staff.GetStaffID());
+                inner.Add(staff);
+            }
+
+            public Staff GetByUserName(string userName) => inner.GetByUserName(userName);
+            public Staff GetById(long staffId) => inner.GetById(staffId);
+            public List<Staff> GetAll() => inner.GetAll();
+            public void Update(Staff staff) => inner.Update(staff);
+            public void SaveChanges() => inner.SaveChanges();
+        }
+
+        private static ServiceProvider BuildProvider(SqliteConnection connection, Action<IServiceCollection>? customize = null) {
             var services = new ServiceCollection();
             services.AddDbContext<CoffeeShopDbContext>(o => o.UseSqlite(connection));
             services.AddScoped<IStaffRepository, StaffRepository>();
@@ -37,7 +73,16 @@ namespace CoffeeShopTests {
             services.AddScoped<ReportService>();
             services.AddScoped<NotificationService>();
             services.AddScoped<PricingService>();
-            using var provider = services.BuildServiceProvider();
+            customize?.Invoke(services); // đăng ký sau sẽ thay thế bản mặc định
+            return services.BuildServiceProvider();
+        }
+
+        [Fact]
+        public void SeedData_Run_OnEmptyDatabase_CreatesSampleData_AndIsIdempotent() {
+            using var connection = new SqliteConnection("DataSource=:memory:");
+            connection.Open();
+
+            using var provider = BuildProvider(connection);
 
             using (var scope = provider.CreateScope()) {
                 scope.ServiceProvider.GetRequiredService<CoffeeShopDbContext>().Database.EnsureCreated();

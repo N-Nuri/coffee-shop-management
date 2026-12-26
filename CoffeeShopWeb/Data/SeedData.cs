@@ -56,7 +56,8 @@ namespace CoffeeShopWeb.Data {
             Manager manager;
             var existingManager = staffRepo.GetAll().OfType<Manager>().FirstOrDefault();
             if (existingManager == null) {
-                manager = new Manager(1, "Quản lý mặc định", "admin", "Admin@123");
+                // staffID = 0 để database tự sinh: gán tay thì sequence của Postgres không tăng, nhân viên sau bị trùng khóa.
+                manager = new Manager(0, "Quản lý mặc định", "admin", "Admin@123");
                 staffRepo.Add(manager);
                 staffRepo.SaveChanges();
             } else {
