@@ -1,10 +1,26 @@
 # Coffee Shop Management System
 
+[![CI](https://github.com/N-Nuri/coffee-shop-management/actions/workflows/ci.yml/badge.svg)](https://github.com/N-Nuri/coffee-shop-management/actions/workflows/ci.yml)
+
 Đồ án môn **IT Project** - HCMC University of Technology and Engineering, Faculty of Advanced Education.
 
 - Dự án cá nhân, thực hiện bởi: Nguyen Khoi Nguyen
 
 Hệ thống quản lý quán cà phê nội bộ cho ba vai trò **Thu ngân (Cashier)**, **Pha chế (Barista)** và **Quản lý (Manager)**: gọi món theo bàn, thanh toán có phụ thu khu vực và phụ thu giờ nhạc sống, hàng đợi pha chế FIFO, trừ kho tự động theo công thức, hủy đơn lưu vết (Soft Delete), kết ca đối chiếu tiền mặt, báo cáo doanh thu.
+
+## Ảnh chụp
+
+| Thu ngân: sơ đồ bàn | Thu ngân: giỏ hàng |
+|---|---|
+| ![Sơ đồ bàn](docs/screenshots/02-so-do-ban.png) | ![Giỏ hàng](docs/screenshots/03-gio-hang.png) |
+
+| Pha chế: hàng đợi | Quản lý: tồn kho |
+|---|---|
+| ![Hàng đợi pha chế](docs/screenshots/04-pha-che.png) | ![Tồn kho](docs/screenshots/06-kho.png) |
+
+| Quản lý: báo cáo doanh thu | Đăng nhập |
+|---|---|
+| ![Báo cáo](docs/screenshots/05-bao-cao.png) | ![Đăng nhập](docs/screenshots/01-dang-nhap.png) |
 
 ## Cấu trúc mã nguồn
 
@@ -14,7 +30,7 @@ Hệ thống quản lý quán cà phê nội bộ cho ba vai trò **Thu ngân (C
 | `CoffeeShopDAL` | Truy cập dữ liệu: `CoffeeShopDbContext`, Repository, 8 Migration (Entity Framework Core + PostgreSQL) |
 | `CoffeeShopBLL` | Lớp nghiệp vụ: 7 Service (Auth, Staff, Order, Stock, Report, Notification, Pricing) |
 | `CoffeeShopWeb` | Giao diện ASP.NET Core MVC: Controller, View Razor, `Program.cs`, dữ liệu mẫu |
-| `CoffeeShopTests` | 126 bài kiểm thử tự động (xUnit + SQLite trong bộ nhớ) |
+| `CoffeeShopTests` | 159 bài kiểm thử tự động (xUnit + SQLite trong bộ nhớ) |
 
 Kiến trúc 3 lớp: `Web -> BLL -> DAL -> Model` (Model không phụ thuộc lớp nào).
 
