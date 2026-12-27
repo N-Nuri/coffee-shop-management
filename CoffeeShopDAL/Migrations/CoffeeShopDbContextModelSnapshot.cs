@@ -224,6 +224,7 @@ namespace CoffeeShopDAL.Migrations
                         .HasColumnName("LiveMusicSurcharge");
 
                     b.Property<string>("status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("Status");

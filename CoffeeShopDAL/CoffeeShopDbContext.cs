@@ -53,7 +53,9 @@ namespace CoffeeShopDAL {
             modelBuilder.Entity<Order>(b => {
                 b.Property<long>("orderID").HasColumnName("OrderID");
                 b.HasKey("orderID");
-                b.Property<OrderStatus>("status").HasColumnName("Status").HasConversion<string>();
+                // Trạng thái là "concurrency token": nếu thao tác khác vừa đổi trạng thái đơn (bấm thanh toán/hủy 2 lần,
+                // thu ngân hủy đúng lúc pha chế bấm bắt đầu) thì lần lưu chậm hơn bị từ chối thay vì ghi đè.
+                b.Property<OrderStatus>("status").HasColumnName("Status").HasConversion<string>().IsConcurrencyToken();
                 b.Property<DateTime>("createdAt").HasColumnName("CreatedAt").HasColumnType("timestamp without time zone");
                 b.Property<DateTime?>("completedAt").HasColumnName("CompletedAt").HasColumnType("timestamp without time zone");
                 b.Property<string>("cancelReason").HasColumnName("CancelReason");

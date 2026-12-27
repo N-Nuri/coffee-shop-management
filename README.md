@@ -74,7 +74,7 @@ Phụ thu giờ nhạc sống chỉ áp dụng Thứ 7 và Chủ nhật từ 19:
 dotnet test CoffeeShopSolution.slnx
 ```
 
-Các test dùng SQLite trong bộ nhớ nên không cần PostgreSQL. Kết quả mong đợi: 156 test đạt.
+Các test dùng SQLite trong bộ nhớ nên không cần PostgreSQL. Kết quả mong đợi: 159 test đạt.
 
 ## Các chức năng bổ sung theo SRS
 

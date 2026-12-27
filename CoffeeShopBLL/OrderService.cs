@@ -100,7 +100,7 @@ namespace CoffeeShopBLL {
             if (existing != null) {
                 order.MergeItem(existing, quantity, specialNote);
                 orderRepo.Update(order);
-                orderRepo.SaveChanges();
+                SaveOrder();
                 return;
             }
 
@@ -109,7 +109,7 @@ namespace CoffeeShopBLL {
             orderRepo.TrackNewItem(item);
 
             orderRepo.Update(order);
-            orderRepo.SaveChanges();
+            SaveOrder();
         }
 
         // Xóa 1 dòng món khỏi đơn (chỉ khi đơn còn ở trạng thái Draft — chưa thanh toán)
@@ -123,7 +123,7 @@ namespace CoffeeShopBLL {
             order.RemoveItem(item);   // kiểm tra luật (chỉ Draft) và gỡ khỏi giỏ
             orderRepo.DeleteItem(item); // xóa hẳn hàng trong database, không để lại dòng mồ côi
             orderRepo.Update(order);
-            orderRepo.SaveChanges();
+            SaveOrder();
         }
 
         // Cashier.ProcessPayment() — trừ kho tự động theo công thức (ProductIngredient) của
@@ -196,6 +196,18 @@ namespace CoffeeShopBLL {
             return required;
         }
 
+        private const string ChangedElsewhere =
+            "Đơn hàng hoặc tồn kho vừa được thay đổi bởi một thao tác khác. Vui lòng kiểm tra lại.";
+
+        // Lưu thay đổi chỉ liên quan đến đơn; báo rõ nếu đơn đã bị thao tác khác đổi trạng thái trước đó.
+        private void SaveOrder() {
+            try {
+                orderRepo.SaveChanges();
+            } catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) {
+                throw new InvalidOperationException(ChangedElsewhere);
+            }
+        }
+
         // Lưu đơn + kho trong MỘT lần SaveChanges (một transaction). Có hai lớp bảo vệ khi 2 người thao tác
         // cùng một khoảnh khắc: (1) tồn kho là "concurrency token" nên nếu kho vừa bị người khác đổi thì lần
         // lưu này thất bại thay vì ghi đè lên số cũ; (2) chỉ mục duy nhất trên bàn đang hoạt động không cho
@@ -205,8 +217,7 @@ namespace CoffeeShopBLL {
                 orderRepo.SaveChanges();
                 ingredientRepo.SaveChanges();
             } catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) {
-                throw new InvalidOperationException(
-                    "Tồn kho vừa được thay đổi bởi một thao tác khác. Vui lòng thử lại.");
+                throw new InvalidOperationException(ChangedElsewhere);
             } catch (Microsoft.EntityFrameworkCore.DbUpdateException) {
                 throw new InvalidOperationException(
                     "Bàn này vừa có đơn hàng khác được thanh toán. Vui lòng kiểm tra lại.");
@@ -281,7 +292,7 @@ namespace CoffeeShopBLL {
                 throw new InvalidOperationException("Chỉ có thể hủy giỏ hàng khi chưa thanh toán.");
 
             orderRepo.DeleteDraft(order);
-            orderRepo.SaveChanges();
+            SaveOrder();
         }
 
         // ── Barista side (Use Case [9] Process Order, [10] Lock Menu Item) ──
@@ -303,7 +314,7 @@ namespace CoffeeShopBLL {
             barista.StartPreparing(order);
 
             orderRepo.Update(order);
-            orderRepo.SaveChanges();
+            SaveOrder();
         }
 
         public void CompletePreparing(long baristaId, long orderId) {
@@ -313,7 +324,7 @@ namespace CoffeeShopBLL {
             barista.CompletePreparing(order);
 
             orderRepo.Update(order);
-            orderRepo.SaveChanges();
+            SaveOrder();
         }
 
         // Hoàn tác đánh dấu "Done" trong vòng 5 giây (Order.UndoWindowSeconds)
@@ -324,7 +335,7 @@ namespace CoffeeShopBLL {
             barista.UndoComplete(order);
 
             orderRepo.Update(order);
-            orderRepo.SaveChanges();
+            SaveOrder();
         }
 
         public void LockMenuItem(long baristaId, long productId) {

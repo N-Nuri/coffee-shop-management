@@ -239,5 +239,84 @@ namespace CoffeeShopTests {
                 orderService.ProcessPayment(cashier2.GetStaffID(), o2.GetOrderID(), 100000m));
             Assert.Contains("đang có đơn hàng khác", ex.Message);
         }
+
+        // ───────────── Hai yêu cầu đọc đơn cùng một lúc (bấm nút dồn dập) ─────────────
+
+        // Một "yêu cầu web" thứ hai: context riêng, đã đọc đơn TRƯỚC khi yêu cầu đầu lưu xong.
+        private OrderService SecondRequestThatAlreadyRead(long orderId, out CoffeeShopDbContext second) {
+            second = new CoffeeShopDbContext(new DbContextOptionsBuilder<CoffeeShopDbContext>().UseSqlite(connection).Options);
+            var orders = new OrderRepository(second);
+            var service = new OrderService(orders, new ProductRepository(second), new StaffRepository(second),
+                new IngredientRepository(second), new ProductIngredientRepository(second), new TableRepository(second),
+                new PricingSettingsRepository(second));
+            Assert.NotNull(orders.GetById(orderId));
+            return service;
+        }
+
+        private decimal SavedStock(Ingredient ing) {
+            context.ChangeTracker.Clear();
+            return Stock(ing);
+        }
+
+        private OrderStatus SavedStatus(long orderId) {
+            context.ChangeTracker.Clear();
+            return orderRepo.GetById(orderId).GetStatus();
+        }
+
+        private static void Print(string input, object expected, object actual) =>
+            Console.WriteLine($"input: {input} | expected: {expected} | actual: {actual}");
+
+        [Fact]
+        public void PayingTwiceAtTheSameMoment_DeductsStockOnlyOnce() {
+            var ing = NewIngredient("Cà phê hạt", 10m);
+            var drink = NewDrinkWithRecipe("Cà phê đen", (ing, 0.05m));
+            Order o = orderService.CreateOrder(cashier.GetStaffID(), table1.GetTableID());
+            orderService.AddItem(o.GetOrderID(), drink.GetProductID(), 1, "");
+            var second = SecondRequestThatAlreadyRead(o.GetOrderID(), out var secondContext);
+
+            using (secondContext) {
+                orderService.ProcessPayment(cashier.GetStaffID(), o.GetOrderID(), 100_000m);
+                var error = Record.Exception(() => second.ProcessPayment(cashier.GetStaffID(), o.GetOrderID(), 100_000m));
+
+                Print("thanh toán 2 lần cùng lúc, kho 10 kg, 1 ly 0,05", 9.95m, SavedStock(ing));
+                Assert.IsType<InvalidOperationException>(error);
+                Assert.Equal(9.95m, SavedStock(ing));
+            }
+        }
+
+        [Fact]
+        public void CancellingTwiceAtTheSameMoment_RestocksOnlyOnce() {
+            var ing = NewIngredient("Cà phê hạt", 10m);
+            var drink = NewDrinkWithRecipe("Cà phê đen", (ing, 0.05m));
+            Order o = PaidOrder(table1, drink, 2);
+            var second = SecondRequestThatAlreadyRead(o.GetOrderID(), out var secondContext);
+
+            using (secondContext) {
+                orderService.CancelOrder(cashier.GetStaffID(), o.GetOrderID(), "Khách đổi ý");
+                var error = Record.Exception(() => second.CancelOrder(cashier.GetStaffID(), o.GetOrderID(), "Khách đổi ý"));
+
+                Print("hủy 2 lần cùng lúc đơn 2 ly, kho trước khi bán 10 kg", 10m, SavedStock(ing));
+                Assert.IsType<InvalidOperationException>(error);
+                Assert.Equal(10m, SavedStock(ing));
+            }
+        }
+
+        [Fact]
+        public void StartingAnOrderTheCashierJustCancelled_IsRefused() {
+            var ing = NewIngredient("Cà phê hạt", 10m);
+            var drink = NewDrinkWithRecipe("Cà phê đen", (ing, 0.05m));
+            var barista = new StaffService(staffRepo).RegisterBarista("Le Van C", "barista01", "Barista@123");
+            Order o = PaidOrder(table1, drink, 1);
+            var second = SecondRequestThatAlreadyRead(o.GetOrderID(), out var secondContext);
+
+            using (secondContext) {
+                orderService.CancelOrder(cashier.GetStaffID(), o.GetOrderID(), "Khách đổi ý");
+                var error = Record.Exception(() => second.StartPreparing(barista.GetStaffID(), o.GetOrderID()));
+
+                Print("pha chế bấm bắt đầu đơn vừa bị hủy", OrderStatus.Cancelled, SavedStatus(o.GetOrderID()));
+                Assert.IsType<InvalidOperationException>(error);
+                Assert.Equal(OrderStatus.Cancelled, SavedStatus(o.GetOrderID()));
+            }
+        }
     }
 }
