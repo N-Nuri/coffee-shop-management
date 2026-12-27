@@ -18,7 +18,7 @@ namespace CoffeeShopDAL {
         }
 
         public List<Staff> GetAll() {
-            return context.Staff.ToList();
+            return context.Staff.OrderBy(s => EF.Property<long>(s, "staffID")).ToList();
         }
 
         public void Add(Staff staff) {

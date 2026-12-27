@@ -23,56 +23,58 @@
     </div>
 </form>
 
-<table class="table table-bordered">
-    <thead class="table-dark">
-        <tr>
-            <th>Mã đơn</th>
-            <th>Bàn</th>
-            <th>Ngày giờ tạo</th>
-            <th>Trạng thái</th>
-            <th>Tổng tiền</th>
-            <th>Hành động</th>
-        </tr>
-    </thead>
-    <tbody>
-    @if (!paged.Items.Any()) {
-        <tr><td colspan="6" class="text-center text-muted">@(string.IsNullOrEmpty(query) ? "Chưa có đơn hàng nào trong ca." : "Không có đơn hàng nào khớp với từ khóa.")</td></tr>
-    }
-    @foreach (var o in paged.Items) {
-        <tr>
-            <td>#@o.GetOrderID()</td>
-            <td>@(o.GetTable() != null ? o.GetTable().GetName() + " (" + o.GetTable().GetArea().GetName() + ")" : "—")</td>
-            <td>@o.GetCreatedAt().ToString("dd/MM/yyyy HH:mm:ss")</td>
-            <td>
-                @{
-                    // Màu theo SRS: Waiting=gray, Preparing=yellow, Done=green, Cancelled=red
-                    // (Draft không còn xuất hiện ở danh sách này, nhưng giữ case để code thủ vững nếu tái dùng)
-                    var badge = o.GetStatus() switch {
-                        OrderStatus.Draft => "light text-dark border",
-                        OrderStatus.Waiting => "secondary",
-                        OrderStatus.Preparing => "warning",
-                        OrderStatus.Done => "success",
-                        OrderStatus.Cancelled => "danger",
-                        _ => "light"
-                    };
-                }
-                <span class="badge bg-@badge">@o.GetStatus()</span>
-            </td>
-            <td>@o.CalculateTotalAmount().ToString("N0") đ</td>
-            <td>
-                <a asp-action="Detail" asp-route-orderId="@o.GetOrderID()" class="btn btn-sm btn-primary">Chi tiết</a>
-                @if (o.CanBeCancelledByCashier()) {
-                    <form asp-action="Cancel" method="post" class="d-inline cancel-order-form">
-                        <input type="hidden" name="orderId" value="@o.GetOrderID()" />
-                        <input type="hidden" name="reason" class="cancel-reason-input" />
-                        <button type="submit" class="btn btn-sm btn-danger">Hủy đơn</button>
-                    </form>
-                }
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="table-responsive">
+    <table class="table table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>Mã đơn</th>
+                <th>Bàn</th>
+                <th>Ngày giờ tạo</th>
+                <th>Trạng thái</th>
+                <th>Tổng tiền</th>
+                <th>Hành động</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (!paged.Items.Any()) {
+            <tr><td colspan="6" class="text-center text-muted">@(string.IsNullOrEmpty(query) ? "Chưa có đơn hàng nào trong ca." : "Không có đơn hàng nào khớp với từ khóa.")</td></tr>
+        }
+        @foreach (var o in paged.Items) {
+            <tr>
+                <td>#@o.GetOrderID()</td>
+                <td>@(o.GetTable() != null ? o.GetTable().GetName() + " (" + o.GetTable().GetArea().GetName() + ")" : "—")</td>
+                <td>@o.GetCreatedAt().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                <td>
+                    @{
+                        // Màu theo SRS: Waiting=gray, Preparing=yellow, Done=green, Cancelled=red
+                        // (Draft không còn xuất hiện ở danh sách này, nhưng giữ case để code thủ vững nếu tái dùng)
+                        var badge = o.GetStatus() switch {
+                            OrderStatus.Draft => "light text-dark border",
+                            OrderStatus.Waiting => "secondary",
+                            OrderStatus.Preparing => "warning",
+                            OrderStatus.Done => "success",
+                            OrderStatus.Cancelled => "danger",
+                            _ => "light"
+                        };
+                    }
+                    <span class="badge bg-@badge">@o.GetStatus()</span>
+                </td>
+                <td>@o.CalculateTotalAmount().ToString("N0") đ</td>
+                <td>
+                    <a asp-action="Detail" asp-route-orderId="@o.GetOrderID()" class="btn btn-sm btn-primary">Chi tiết</a>
+                    @if (o.CanBeCancelledByCashier()) {
+                        <form asp-action="Cancel" method="post" class="d-inline cancel-order-form">
+                            <input type="hidden" name="orderId" value="@o.GetOrderID()" />
+                            <input type="hidden" name="reason" class="cancel-reason-input" />
+                            <button type="submit" class="btn btn-sm btn-danger">Hủy đơn</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 <div class="d-flex justify-content-between align-items-center">
     <span class="text-muted small">

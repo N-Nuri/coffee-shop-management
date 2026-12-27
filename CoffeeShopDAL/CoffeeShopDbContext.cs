@@ -78,6 +78,7 @@ namespace CoffeeShopDAL {
                 b.HasKey("orderItemID");
                 b.Property<int>("quantity").HasColumnName("Quantity");
                 b.Property<string>("specialNote").HasColumnName("SpecialNote");
+                b.Property<decimal?>("unitPrice").HasColumnName("UnitPrice").HasColumnType("decimal(18,2)");
                 b.HasOne<Product>("product").WithMany().HasForeignKey("ProductID");
             });
             modelBuilder.Entity<OrderItemRecord>();

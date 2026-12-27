@@ -128,6 +128,8 @@ namespace CoffeeShopModel {
                 throw new InvalidOperationException("Đơn hàng đã được xác nhận hoặc đã hủy trước đó.");
 
             createdAt = DateTime.Now; // mốc thời gian dùng để xếp hàng FIFO tính từ lúc thanh toán xong
+            foreach (OrderItem item in orderItems)
+                item.FixUnitPrice();
             zoneSurcharge = table.GetArea().GetZoneSurcharge();
             liveMusicSurcharge = IsLiveMusicTime(createdAt) ? liveMusicSurchargeAmount : 0m;
             status = OrderStatus.Waiting;

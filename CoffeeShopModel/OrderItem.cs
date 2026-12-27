@@ -15,6 +15,7 @@ namespace CoffeeShopModel {
         private Product product;
         private int     quantity;
         private string  specialNote; // e.g. "ít đá, nhiều đường"
+        private decimal? unitPrice;  // giá chốt lúc thanh toán; null = còn trong giỏ, tính theo giá thực đơn
 
         public OrderItem() {
             // orderItemID = 0 mặc định — để Database tự sinh (IDENTITY column).
@@ -34,10 +35,17 @@ namespace CoffeeShopModel {
         public decimal CalculateItemPrice() {
             if (product == null)
                 throw new InvalidOperationException("Chưa chọn món cho dòng đơn hàng này.");
-            return product.GetPrice() * quantity;
+            return (unitPrice ?? product.GetPrice()) * quantity;
         }
 
         // Getters / Setters
+        // Chốt đơn giá khi thanh toán, để Quản lý sửa giá sau này không làm đổi đơn và doanh thu đã thu.
+        public void FixUnitPrice() {
+            if (product == null)
+                throw new InvalidOperationException("Chưa chọn món cho dòng đơn hàng này.");
+            unitPrice = product.GetPrice();
+        }
+
         public long    GetOrderItemID() => orderItemID;
         public Product GetProduct()     => product;
         public int     GetQuantity()    => quantity;

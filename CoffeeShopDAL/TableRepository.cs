@@ -16,7 +16,7 @@ namespace CoffeeShopDAL {
         }
 
         public List<Table> GetAll() {
-            return Query().ToList();
+            return Query().OrderBy(t => EF.Property<long>(t, "tableID")).ToList();
         }
 
         public void Add(Table table) {

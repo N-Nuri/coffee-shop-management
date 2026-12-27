@@ -102,8 +102,7 @@ namespace CoffeeShopWeb.Controllers {
             var guard = RequireManager(); if (guard != null) return guard;
             try {
                 var drink = new Drink(name, price, imageUrl ?? "", size, iceLevel, sugarLevel);
-                stockService.AddProduct(ManagerId, drink);
-                stockService.SetRecipe(drink.GetProductID(), BuildRecipeLines(ingredientId, quantity, unit));
+                stockService.AddProduct(ManagerId, drink, BuildRecipeLines(ingredientId, quantity, unit));
                 TempData["Success"] = $"Đã thêm món '{name}' vào thực đơn.";
             } catch (Exception ex) { TempData["Error"] = ex.Message; }
             return RedirectToAction("Menu");
@@ -117,8 +116,7 @@ namespace CoffeeShopWeb.Controllers {
             var guard = RequireManager(); if (guard != null) return guard;
             try {
                 var food = new Food(name, price, imageUrl ?? "", spicyLevel, notes ?? "");
-                stockService.AddProduct(ManagerId, food);
-                stockService.SetRecipe(food.GetProductID(), BuildRecipeLines(ingredientId, quantity, unit));
+                stockService.AddProduct(ManagerId, food, BuildRecipeLines(ingredientId, quantity, unit));
                 TempData["Success"] = $"Đã thêm món '{name}' vào thực đơn.";
             } catch (Exception ex) { TempData["Error"] = ex.Message; }
             return RedirectToAction("Menu");
@@ -130,8 +128,8 @@ namespace CoffeeShopWeb.Controllers {
                                             long[]? ingredientId, decimal[]? quantity, string[]? unit) {
             var guard = RequireManager(); if (guard != null) return guard;
             try {
-                stockService.UpdateProduct(productId, name, price, imageUrl ?? string.Empty);
-                stockService.SetRecipe(productId, BuildRecipeLines(ingredientId, quantity, unit));
+                stockService.UpdateProduct(productId, name, price, imageUrl ?? string.Empty,
+                    BuildRecipeLines(ingredientId, quantity, unit));
                 TempData["Success"] = "Đã cập nhật thông tin món và công thức.";
             } catch (Exception ex) { TempData["Error"] = ex.Message; }
             return RedirectToAction("Menu");
@@ -233,8 +231,11 @@ namespace CoffeeShopWeb.Controllers {
             // thêm "đến cuối ngày" cho mốc "to" trong MỌI trường hợp (cả khi Manager bấm submit
             // chọn ngày cụ thể), không chỉ khi không có tham số nào được truyền lên. Nếu không,
             // mốc "to" sẽ là nửa đêm đầu ngày, loại sạch toàn bộ đơn/báo cáo phát sinh trong ngày.
-            DateTime f = (from ?? DateTime.Today).Date;
-            DateTime t = (to ?? DateTime.Today).Date.AddDays(1).AddTicks(-1);
+            // Kẹp trong khoảng hợp lý: ngày sát DateTime.MaxValue cộng thêm sẽ tràn và trang lỗi 500.
+            static DateTime Clamp(DateTime d) =>
+                d.Year < 2000 ? new DateTime(2000, 1, 1) : d.Year > 2100 ? new DateTime(2100, 12, 31) : d.Date;
+            DateTime f = Clamp(from ?? DateTime.Today);
+            DateTime t = Clamp(to ?? DateTime.Today).AddDays(1).AddTicks(-1);
 
             ViewBag.From = f;
             ViewBag.To = t;

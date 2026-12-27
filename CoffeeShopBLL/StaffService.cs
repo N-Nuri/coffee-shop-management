@@ -29,6 +29,7 @@ namespace CoffeeShopBLL {
         // confirmPassword = ô "Nhập lại mật khẩu" của form đăng ký (SRS 4.1.1, ngoại lệ 3.4); null nghĩa là
         // nơi gọi không có ô này (ví dụ dữ liệu mẫu) nên bỏ qua bước đối chiếu.
         public Cashier RegisterCashier(string fullName, string userName, string password, string? confirmPassword = null) {
+            EnsureFullName(fullName);
             EnsurePasswordsMatch(password, confirmPassword);
             EnsureUserNameIsUnique(userName);
             var cashier = new Cashier(fullName, userName, password);
@@ -38,6 +39,7 @@ namespace CoffeeShopBLL {
         }
 
         public Barista RegisterBarista(string fullName, string userName, string password, string? confirmPassword = null) {
+            EnsureFullName(fullName);
             EnsurePasswordsMatch(password, confirmPassword);
             EnsureUserNameIsUnique(userName);
             var barista = new Barista(fullName, userName, password);
@@ -84,6 +86,12 @@ namespace CoffeeShopBLL {
             staff.Unlock();
             staffRepo.Update(staff);
             staffRepo.SaveChanges();
+        }
+
+        // Form gửi ô chỉ có khoảng trắng lên thành null, nếu không chặn ở đây sẽ thành lỗi khó hiểu của database.
+        private static void EnsureFullName(string fullName) {
+            if (string.IsNullOrWhiteSpace(fullName))
+                throw new ArgumentException("Họ tên không được để trống.");
         }
 
         private static void EnsurePasswordsMatch(string password, string? confirmPassword) {

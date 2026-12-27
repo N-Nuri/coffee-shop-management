@@ -14,12 +14,13 @@ namespace CoffeeShopDAL {
         }
 
         public List<Product> GetAll() {
-            return context.Products.ToList();
+            return context.Products.OrderBy(p => EF.Property<long>(p, "productID")).ToList();
         }
 
         public List<Product> GetAvailable() {
             return context.Products
                 .Where(p => EF.Property<bool>(p, "isAvailable") == true)
+                .OrderBy(p => EF.Property<long>(p, "productID"))
                 .ToList();
         }
 

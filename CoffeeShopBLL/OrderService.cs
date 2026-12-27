@@ -59,6 +59,22 @@ namespace CoffeeShopBLL {
             return orderRepo.GetActiveOrders();
         }
 
+        // Đơn do thu ngân nào tạo thì chỉ người đó được thêm/xóa món, thanh toán và hủy.
+        public void RequireOwnOrder(long cashierId, long orderId) {
+            EnsureOwner(GetExistingOrder(orderId), cashierId);
+        }
+
+        private static void EnsureOwner(Order order, long cashierId) {
+            if (order.GetCashier()?.GetStaffID() != cashierId)
+                throw new InvalidOperationException("Đơn hàng này do thu ngân khác tạo, bạn không thể thao tác.");
+        }
+
+        private Order GetExistingOrder(long orderId) =>
+            orderRepo.GetById(orderId) ?? throw new InvalidOperationException("Không tìm thấy đơn hàng.");
+
+        private Product GetExistingProduct(long productId) =>
+            productRepo.GetById(productId) ?? throw new InvalidOperationException("Không tìm thấy món.");
+
         // Xem trước tổng tiền của đơn còn Draft (dùng cho Cashier trước khi thu tiền)
         public decimal PreviewTotal(long orderId) {
             Order order = orderRepo.GetById(orderId);
@@ -115,8 +131,16 @@ namespace CoffeeShopBLL {
         // tồn kho thì chặn thanh toán và báo lỗi rõ thiếu nguyên liệu gì.
         public decimal ProcessPayment(long cashierId, long orderId, decimal amountReceived) {
             var cashier = (Cashier)staffRepo.GetById(cashierId);
-            Order order = orderRepo.GetById(orderId);
-            if (order == null) throw new InvalidOperationException("Không tìm thấy đơn hàng.");
+            Order order = GetExistingOrder(orderId);
+            EnsureOwner(order, cashierId);
+
+            // Món có thể bị ngừng bán / báo hết SAU khi đã vào giỏ.
+            if (order.GetStatus() == OrderStatus.Draft) {
+                OrderItem unavailable = order.GetItems().FirstOrDefault(i => !i.GetProduct().IsOrderable());
+                if (unavailable != null)
+                    throw new InvalidOperationException(
+                        $"Món '{unavailable.GetProduct().GetName()}' hiện không còn bán, vui lòng xóa khỏi giỏ trước khi thanh toán.");
+            }
 
             // 0) Kiểm tra lại bàn ngay lúc thanh toán: CreateOrder chỉ chặn được khi bàn ĐÃ có đơn
             // đang hoạt động, còn 2 giỏ nháp tạo gần như cùng lúc trên 1 bàn thì cả hai đều qua được.
@@ -194,7 +218,8 @@ namespace CoffeeShopBLL {
         // vào kho theo công thức hiện hành của từng món (Order.Cancel đã bảo đảm đơn từng được thanh toán).
         public void CancelOrder(long cashierId, long orderId, string reason) {
             var cashier = (Cashier)staffRepo.GetById(cashierId);
-            Order order = orderRepo.GetById(orderId);
+            Order order = GetExistingOrder(orderId);
+            EnsureOwner(order, cashierId);
 
             cashier.CancelOrder(order, reason);   // kiểm tra luật + đổi trạng thái; lỗi thì dừng, chưa hoàn kho
 
@@ -230,15 +255,16 @@ namespace CoffeeShopBLL {
         // giỏ nháp Draft), mới nhất lên đầu. Khớp theo mã đơn ("12" hoặc "#12"), tên bàn, tên khu vực hoặc trạng thái.
         public PagedResult<Order> SearchOrders(long cashierId, string? query, int page, int pageSize = 10) {
             string q = TextSearch.Normalize(query);
-            if (q.StartsWith('#')) q = q.Substring(1).Trim();
+            bool byCodeOnly = q.StartsWith('#');   // "#12" là tìm theo mã đơn, không khớp tên bàn "Bàn 12"
+            if (byCodeOnly) q = q.Substring(1).Trim();
 
             List<Order> matches = orderRepo.GetByCashier(cashierId)
                 .Where(o => o.GetStatus() != OrderStatus.Draft)
                 .Where(o => q.Length == 0
                     || o.GetOrderID().ToString().Contains(q)
-                    || TextSearch.Matches(o.GetTable()?.GetName(), q)
-                    || TextSearch.Matches(o.GetTable()?.GetArea()?.GetName(), q)
-                    || TextSearch.Matches(StatusSearchText(o.GetStatus()), q))
+                    || (!byCodeOnly && (TextSearch.Matches(o.GetTable()?.GetName(), q)
+                        || TextSearch.Matches(o.GetTable()?.GetArea()?.GetName(), q)
+                        || TextSearch.Matches(StatusSearchText(o.GetStatus()), q))))
                 .OrderByDescending(o => o.GetCreatedAt())
                 .ToList();
             return new PagedResult<Order>(matches, page, pageSize);
@@ -250,8 +276,7 @@ namespace CoffeeShopBLL {
         public void DiscardDraft(long cashierId, long orderId) {
             Order order = orderRepo.GetById(orderId);
             if (order == null) throw new InvalidOperationException("Không tìm thấy đơn hàng.");
-            if (order.GetCashier()?.GetStaffID() != cashierId)
-                throw new InvalidOperationException("Bạn không có quyền hủy đơn hàng này.");
+            EnsureOwner(order, cashierId);
             if (order.GetStatus() != OrderStatus.Draft)
                 throw new InvalidOperationException("Chỉ có thể hủy giỏ hàng khi chưa thanh toán.");
 
@@ -273,7 +298,7 @@ namespace CoffeeShopBLL {
 
         public void StartPreparing(long baristaId, long orderId) {
             var barista = (Barista)staffRepo.GetById(baristaId);
-            Order order = orderRepo.GetById(orderId);
+            Order order = GetExistingOrder(orderId);
 
             barista.StartPreparing(order);
 
@@ -283,7 +308,7 @@ namespace CoffeeShopBLL {
 
         public void CompletePreparing(long baristaId, long orderId) {
             var barista = (Barista)staffRepo.GetById(baristaId);
-            Order order = orderRepo.GetById(orderId);
+            Order order = GetExistingOrder(orderId);
 
             barista.CompletePreparing(order);
 
@@ -294,7 +319,7 @@ namespace CoffeeShopBLL {
         // Hoàn tác đánh dấu "Done" trong vòng 5 giây (Order.UndoWindowSeconds)
         public void UndoComplete(long baristaId, long orderId) {
             var barista = (Barista)staffRepo.GetById(baristaId);
-            Order order = orderRepo.GetById(orderId);
+            Order order = GetExistingOrder(orderId);
 
             barista.UndoComplete(order);
 
@@ -304,7 +329,7 @@ namespace CoffeeShopBLL {
 
         public void LockMenuItem(long baristaId, long productId) {
             var barista = (Barista)staffRepo.GetById(baristaId);
-            Product product = productRepo.GetById(productId);
+            Product product = GetExistingProduct(productId);
 
             barista.LockMenuItem(product);
 
@@ -314,7 +339,7 @@ namespace CoffeeShopBLL {
 
         public void UnlockMenuItem(long baristaId, long productId) {
             var barista = (Barista)staffRepo.GetById(baristaId);
-            Product product = productRepo.GetById(productId);
+            Product product = GetExistingProduct(productId);
 
             barista.UnlockMenuItem(product);
 

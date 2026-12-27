@@ -80,54 +80,60 @@
 
 <h5 class="mt-4">Nguyên liệu tiêu hao ước tính</h5>
 <p class="text-muted small mb-1">Ước tính theo số ly đã bán trong khoảng thời gian × định lượng công thức hiện hành (không tính đơn đã hủy). Dùng để đối chiếu với tồn kho thực tế.</p>
-<table class="table table-bordered col-md-8" id="consumptionTable">
-    <thead class="table-dark"><tr><th>Nguyên liệu</th><th>Tiêu hao ước tính</th><th>Tồn kho hiện tại</th></tr></thead>
-    <tbody>
-    @if (!consumption.Any()) {
-        <tr><td colspan="3" class="text-center text-muted">Không có nguyên liệu nào tiêu hao trong thời gian này.</td></tr>
-    }
-    @foreach (var u in consumption) {
-        <tr class="@(u.Ingredient.IsBelowMinimum() ? "table-danger" : "")">
-            <td>@u.Ingredient.GetName()</td>
-            <td>@u.Used.ToString("0.###") @u.Ingredient.GetUnit()</td>
-            <td>@u.CurrentStock.ToString("0.###") @u.Ingredient.GetUnit()@(u.Ingredient.IsBelowMinimum() ? " (dưới mức tối thiểu)" : "")</td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="table-responsive">
+    <table class="table table-bordered col-md-8" id="consumptionTable">
+        <thead class="table-dark"><tr><th>Nguyên liệu</th><th>Tiêu hao ước tính</th><th>Tồn kho hiện tại</th></tr></thead>
+        <tbody>
+        @if (!consumption.Any()) {
+            <tr><td colspan="3" class="text-center text-muted">Không có nguyên liệu nào tiêu hao trong thời gian này.</td></tr>
+        }
+        @foreach (var u in consumption) {
+            <tr class="@(u.Ingredient.IsBelowMinimum() ? "table-danger" : "")">
+                <td>@u.Ingredient.GetName()</td>
+                <td>@u.Used.ToString("0.###") @u.Ingredient.GetUnit()</td>
+                <td>@u.CurrentStock.ToString("0.###") @u.Ingredient.GetUnit()@(u.Ingredient.IsBelowMinimum() ? " (dưới mức tối thiểu)" : "")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 <h5 class="mt-4">Top món bán chạy</h5>
-<table class="table table-bordered col-md-6">
-    <thead class="table-dark"><tr><th>Món</th><th>Số lượng bán</th></tr></thead>
-    <tbody>
-    @if (!topSellers.Any()) {
-        <tr><td colspan="2" class="text-center text-muted">Chưa có món nào được bán trong thời gian này.</td></tr>
-    }
-    @foreach (var (product, totalSold) in topSellers) {
-        <tr><td>@product.GetName()</td><td>@totalSold</td></tr>
-    }
-    </tbody>
-</table>
+<div class="table-responsive">
+    <table class="table table-bordered col-md-6">
+        <thead class="table-dark"><tr><th>Món</th><th>Số lượng bán</th></tr></thead>
+        <tbody>
+        @if (!topSellers.Any()) {
+            <tr><td colspan="2" class="text-center text-muted">Chưa có món nào được bán trong thời gian này.</td></tr>
+        }
+        @foreach (var (product, totalSold) in topSellers) {
+            <tr><td>@product.GetName()</td><td>@totalSold</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 <h5 class="mt-4">Báo cáo kết ca của Cashier</h5>
-<table class="table table-bordered">
-    <thead class="table-dark">
-        <tr><th>Mã phiếu</th><th>Cashier</th><th>Thời gian</th><th>Doanh thu hệ thống</th><th>Tiền mặt thực tế</th><th>Chênh lệch</th><th>Ghi chú</th></tr>
-    </thead>
-    <tbody>
-    @if (!shiftReports.Any()) {
-        <tr><td colspan="7" class="text-center text-muted">Không có báo cáo kết ca nào trong khoảng thời gian này</td></tr>
-    }
-    @foreach (var r in shiftReports) {
-        <tr class="@(r.GetDifference() != 0 ? "table-warning" : "")">
-            <td>@r.GetReportID()</td>
-            <td>@r.GetCashier().GetFullName()</td>
-            <td>@r.GetShiftDate().ToString("dd/MM/yyyy HH:mm")</td>
-            <td>@r.GetSystemCash().ToString("N0") đ</td>
-            <td>@r.GetActualCash().ToString("N0") đ</td>
-            <td>@r.GetDifference().ToString("N0") đ</td>
-            <td>@r.GetNote()</td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="table-responsive">
+    <table class="table table-bordered">
+        <thead class="table-dark">
+            <tr><th>Mã phiếu</th><th>Cashier</th><th>Thời gian</th><th>Doanh thu hệ thống</th><th>Tiền mặt thực tế</th><th>Chênh lệch</th><th>Ghi chú</th></tr>
+        </thead>
+        <tbody>
+        @if (!shiftReports.Any()) {
+            <tr><td colspan="7" class="text-center text-muted">Không có báo cáo kết ca nào trong khoảng thời gian này</td></tr>
+        }
+        @foreach (var r in shiftReports) {
+            <tr class="@(r.GetDifference() != 0 ? "table-warning" : "")">
+                <td>@r.GetReportID()</td>
+                <td>@r.GetCashier().GetFullName()</td>
+                <td>@r.GetShiftDate().ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@r.GetSystemCash().ToString("N0") đ</td>
+                <td>@r.GetActualCash().ToString("N0") đ</td>
+                <td>@r.GetDifference().ToString("N0") đ</td>
+                <td>@r.GetNote()</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

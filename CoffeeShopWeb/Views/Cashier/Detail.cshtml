@@ -24,28 +24,30 @@
 <div class="row">
     <div class="col-md-7">
         <h5>Giỏ hàng</h5>
-        <table class="table table-sm table-bordered">
-            <thead><tr><th>Món</th><th>SL</th><th>Ghi chú</th><th>Giá</th><th></th></tr></thead>
-            <tbody>
-            @foreach (var item in order.GetItems()) {
-                <tr>
-                    <td>@item.GetProduct().GetName()</td>
-                    <td>@item.GetQuantity()</td>
-                    <td style="white-space: pre-line">@item.GetSpecialNote()</td>
-                    <td>@item.CalculateItemPrice().ToString("N0") đ</td>
-                    <td>
-                        @if (order.GetStatus() == OrderStatus.Draft) {
-                            <form asp-action="RemoveItem" method="post" class="d-inline">
-                                <input type="hidden" name="orderId" value="@order.GetOrderID()" />
-                                <input type="hidden" name="orderItemId" value="@item.GetOrderItemID()" />
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
-                            </form>
-                        }
-                    </td>
-                </tr>
-            }
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered">
+                <thead><tr><th>Món</th><th>SL</th><th>Ghi chú</th><th>Giá</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var item in order.GetItems()) {
+                    <tr>
+                        <td>@item.GetProduct().GetName()</td>
+                        <td>@item.GetQuantity()</td>
+                        <td style="white-space: pre-line">@item.GetSpecialNote()</td>
+                        <td>@item.CalculateItemPrice().ToString("N0") đ</td>
+                        <td>
+                            @if (order.GetStatus() == OrderStatus.Draft) {
+                                <form asp-action="RemoveItem" method="post" class="d-inline">
+                                    <input type="hidden" name="orderId" value="@order.GetOrderID()" />
+                                    <input type="hidden" name="orderItemId" value="@item.GetOrderItemID()" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
         <h5 class="text-end">Tổng tiền (tạm tính): @(((decimal)ViewBag.PreviewTotal).ToString("N0")) đ</h5>
         @if (order.GetTable() != null) {
             <p class="text-end text-muted small">

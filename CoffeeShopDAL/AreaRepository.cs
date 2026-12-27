@@ -14,7 +14,7 @@ namespace CoffeeShopDAL {
         }
 
         public List<Area> GetAll() {
-            return context.Areas.ToList();
+            return context.Areas.OrderBy(a => EF.Property<long>(a, "areaID")).ToList();
         }
 
         public void Add(Area area) {

@@ -72,9 +72,8 @@ namespace CoffeeShopWeb.Controllers {
         [ValidateAntiForgeryToken]
         public IActionResult ToggleLock(long productId) {
             var guard = RequireBarista(); if (guard != null) return guard;
-            var product = productRepo.GetById(productId);
             try {
-                if (product.IsTempLocked())
+                if (productRepo.GetById(productId)?.IsTempLocked() == true)
                     orderService.UnlockMenuItem(BaristaId, productId);
                 else
                     orderService.LockMenuItem(BaristaId, productId);

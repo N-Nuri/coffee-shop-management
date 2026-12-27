@@ -74,34 +74,36 @@
 <hr />
 <h4>Báo hết món khẩn cấp (khóa tạm)</h4>
 <p class="text-muted small">Khóa tạm khác với "Ngừng kinh doanh" của Quản lý — món đã bị Quản lý ngừng kinh doanh sẽ không thể khóa/mở khóa tạm ở đây.</p>
-<table class="table table-bordered col-md-6">
-    <thead><tr><th>Món</th><th>Trạng thái</th><th></th></tr></thead>
-    <tbody>
-    @foreach (var p in products) {
-        <tr>
-            <td>@p.GetName()</td>
-            <td>
-                @if (!p.IsAvailable()) {
-                    <span class="badge bg-dark">Ngừng kinh doanh (Quản lý)</span>
-                } else if (p.IsTempLocked()) {
-                    <span class="badge bg-danger">Hết hàng (khóa tạm)</span>
-                } else {
-                    <span class="badge bg-success">Còn hàng</span>
-                }
-            </td>
-            <td>
-                @if (!p.IsAvailable()) {
-                    <button class="btn btn-sm btn-outline-secondary" disabled>Đã ngừng kinh doanh</button>
-                } else {
-                    <form asp-action="ToggleLock" method="post">
-                        <input type="hidden" name="productId" value="@p.GetProductID()" />
-                        <button class="btn btn-sm btn-outline-dark" type="submit">
-                            @(p.IsTempLocked() ? "Mở khóa tạm" : "Báo hết món")
-                        </button>
-                    </form>
-                }
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="table-responsive">
+    <table class="table table-bordered col-md-6">
+        <thead><tr><th>Món</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var p in products) {
+            <tr>
+                <td>@p.GetName()</td>
+                <td>
+                    @if (!p.IsAvailable()) {
+                        <span class="badge bg-dark">Ngừng kinh doanh (Quản lý)</span>
+                    } else if (p.IsTempLocked()) {
+                        <span class="badge bg-danger">Hết hàng (khóa tạm)</span>
+                    } else {
+                        <span class="badge bg-success">Còn hàng</span>
+                    }
+                </td>
+                <td>
+                    @if (!p.IsAvailable()) {
+                        <button class="btn btn-sm btn-outline-secondary" disabled>Đã ngừng kinh doanh</button>
+                    } else {
+                        <form asp-action="ToggleLock" method="post">
+                            <input type="hidden" name="productId" value="@p.GetProductID()" />
+                            <button class="btn btn-sm btn-outline-dark" type="submit">
+                                @(p.IsTempLocked() ? "Mở khóa tạm" : "Báo hết món")
+                            </button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -17,7 +17,11 @@
                     var fullName = Context.Session.GetString("FullName");
                 }
                 @if (!string.IsNullOrEmpty(role)) {
-                    <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                            aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div id="mainNav" class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                         <ul class="navbar-nav flex-grow-1">
                             @if (role == "Cashier") {
                                 <li class="nav-item"><a class="nav-link text-white" asp-controller="Cashier" asp-action="Index">Chọn bàn</a></li>

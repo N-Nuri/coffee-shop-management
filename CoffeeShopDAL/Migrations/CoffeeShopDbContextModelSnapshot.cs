@@ -272,6 +272,10 @@ namespace CoffeeShopDAL.Migrations
                         .HasColumnType("text")
                         .HasColumnName("SpecialNote");
 
+                    b.Property<decimal?>("unitPrice")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("UnitPrice");
+
                     b.HasKey("orderItemID");
 
                     b.HasIndex("OrderID");

@@ -110,6 +110,7 @@ namespace CoffeeShopWeb.Controllers {
                 if (product is not Drink) { size = iceLevel = sugarLevel = null; toppings = null; }
 
                 string note = OrderOptions.BuildNote(size, iceLevel, sugarLevel, toppings, specialNote);
+                orderService.RequireOwnOrder(CashierId, orderId);
                 orderService.AddItem(orderId, productId, quantity, note);
             } catch (Exception ex) {
                 TempData["Error"] = ex.Message;
@@ -149,6 +150,7 @@ namespace CoffeeShopWeb.Controllers {
         public IActionResult RemoveItem(long orderId, long orderItemId) {
             var guard = RequireCashier(); if (guard != null) return guard;
             try {
+                orderService.RequireOwnOrder(CashierId, orderId);
                 orderService.RemoveItem(orderId, orderItemId);
             } catch (Exception ex) {
                 TempData["Error"] = ex.Message;
@@ -174,16 +176,21 @@ namespace CoffeeShopWeb.Controllers {
         [HttpGet]
         public IActionResult CashOut() {
             var guard = RequireCashier(); if (guard != null) return guard;
-            ViewBag.Summary = reportService.PreviewShiftSummary(CashierId);
+            LoadCashOutScreen();
             return View();
+        }
+
+        private void LoadCashOutScreen() {
+            ViewBag.Summary = reportService.PreviewShiftSummary(CashierId);
+            ViewBag.LastReportId = reportService.GetLastReportId(CashierId);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult CashOut(decimal actualCash, string? note) {
+        public IActionResult CashOut(decimal actualCash, string? note, long? lastReportId) {
             var guard = RequireCashier(); if (guard != null) return guard;
             try {
-                ShiftReport report = reportService.GenerateShiftReport(CashierId, actualCash, note ?? string.Empty);
+                ShiftReport report = reportService.GenerateShiftReport(CashierId, actualCash, note ?? string.Empty, lastReportId);
                 ViewBag.Report = report;
                 return View("CashOutResult", report);
             } catch (Exception ex) {
@@ -191,7 +198,7 @@ namespace CoffeeShopWeb.Controllers {
                 // Nạp lại ViewBag.Summary giống hệt GET CashOut() — view CashOut.cshtml cần biến
                 // này để hiển thị lại bảng số liệu; thiếu nó sẽ NullReferenceException khi render
                 // (@summary.TotalInvoices) thay vì hiện đúng thông báo lỗi cho Thu ngân.
-                ViewBag.Summary = reportService.PreviewShiftSummary(CashierId);
+                LoadCashOutScreen();
                 return View();
             }
         }

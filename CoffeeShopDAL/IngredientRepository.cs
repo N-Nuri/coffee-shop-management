@@ -14,7 +14,7 @@ namespace CoffeeShopDAL {
         }
 
         public List<Ingredient> GetAll() {
-            return context.Ingredients.ToList();
+            return context.Ingredients.OrderBy(i => EF.Property<long>(i, "ingredientID")).ToList();
         }
 
         public List<Ingredient> GetBelowMinimum() {

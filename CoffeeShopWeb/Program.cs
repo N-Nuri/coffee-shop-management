@@ -75,6 +75,12 @@ if (!app.Environment.IsDevelopment()) {
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseSession();
+app.Use(async (context, next) => {
+    if (long.TryParse(context.Session.GetString("StaffId"), out long staffId)
+            && !context.RequestServices.GetRequiredService<AuthService>().IsStillActive(staffId))
+        context.Session.Clear();   // controller sẽ đưa về trang đăng nhập
+    await next();
+});
 app.UseAuthorization();
 
 app.MapStaticAssets();

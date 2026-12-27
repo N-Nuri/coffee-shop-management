@@ -28,6 +28,9 @@ namespace CoffeeShopBLL {
             return staff;
         }
 
+        // Kiểm tra lại ở mỗi request: tài khoản bị khóa trong lúc đang đăng nhập phải mất quyền ngay.
+        public bool IsStillActive(long staffId) => staffRepo.GetById(staffId)?.IsActive() == true;
+
         // Use Case Forgot Password: Staff.ResetPassword() re-hashes and stores the new password
         public void ForgotPassword(string userName, string newPassword, string confirmPassword) {
             if (string.IsNullOrWhiteSpace(userName))

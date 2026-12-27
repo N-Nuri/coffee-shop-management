@@ -51,6 +51,7 @@ namespace CoffeeShopWeb.Controllers {
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Logout() {
             var staffIdStr = HttpContext.Session.GetString("StaffId");
             if (long.TryParse(staffIdStr, out long staffId))

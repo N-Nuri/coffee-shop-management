@@ -28,6 +28,10 @@ COPY --from=build /app/publish .
 # Program.cs mặc định coi là Development nếu không đặt biến này, nên phải đặt rõ khi chạy thật.
 ENV ASPNETCORE_ENVIRONMENT=Production
 
+# Giờ Việt Nam. Máy chủ mặc định chạy giờ UTC, lệch 7 tiếng: sai giờ trên đơn, sai khung phụ thu nhạc sống
+# (19h-22h) và sai "doanh thu hôm nay".
+ENV TZ=Asia/Ho_Chi_Minh
+
 # Render đặt biến PORT (mặc định 10000); ASP.NET Core không tự đọc biến này nên gán vào ASPNETCORE_URLS.
 EXPOSE 10000
 CMD ["sh", "-c", "ASPNETCORE_URLS=http://0.0.0.0:${PORT:-10000} exec dotnet CoffeeShopWeb.dll"]

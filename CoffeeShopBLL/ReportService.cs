@@ -54,7 +54,22 @@ namespace CoffeeShopBLL {
         // Cashier.GenerateShiftReport() — ShiftReport tự tính difference giữa actualCash và systemCash.
         // Mỗi đơn hàng chỉ được tính vào ĐÚNG 1 lần kết ca: chỉ lấy các đơn được tạo SAU lần kết ca
         // gần nhất của Cashier này (nếu chưa kết ca lần nào thì lấy toàn bộ lịch sử của họ).
-        public ShiftReport GenerateShiftReport(long cashierId, decimal actualCash, string note) {
+        // expectedLastReportId: phiếu kết ca gần nhất mà màn hình kết ca đã thấy (0 = chưa có). Gửi lại cùng một
+        // màn hình (bấm đúp, quay lại rồi gửi) sẽ lệch với database nên không tạo phiếu thứ hai.
+        public ShiftReport GenerateShiftReport(long cashierId, decimal actualCash, string note,
+                                               long? expectedLastReportId = null) {
+            lock (CashOutLock)   // hai request cùng lúc phải lần lượt đọc rồi ghi; app chạy một tiến trình
+                return CloseShift(cashierId, actualCash, note, expectedLastReportId);
+        }
+
+        private static readonly object CashOutLock = new();
+
+        public long GetLastReportId(long cashierId) => shiftReportRepo.GetLastByCashier(cashierId)?.GetReportID() ?? 0;
+
+        private ShiftReport CloseShift(long cashierId, decimal actualCash, string note, long? expectedLastReportId) {
+            if (expectedLastReportId != null && expectedLastReportId != GetLastReportId(cashierId))
+                throw new InvalidOperationException("Ca này đã được kết rồi. Xem số liệu ca mới trước khi kết tiếp.");
+
             var cashier = (Cashier)staffRepo.GetById(cashierId);
             List<Order> shiftOrders = GetCurrentShiftOrders(cashierId);
 
