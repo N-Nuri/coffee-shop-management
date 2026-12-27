@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Build + test
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Ho_Chi_Minh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build web app
+        run: dotnet build CoffeeShopWeb/CoffeeShopWeb.csproj -c Release
+      - name: xUnit
+        run: dotnet test CoffeeShopTests/CoffeeShopTests.csproj -c Release
