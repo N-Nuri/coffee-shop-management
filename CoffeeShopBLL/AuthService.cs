@@ -11,7 +11,7 @@ namespace CoffeeShopBLL {
             this.staffRepo = staffRepo;
         }
 
-        // Use Case Login + Verify Account: Staff.VerifyPassword() does the SHA-256 comparison
+        // Use Case Login + Verify Account: Staff.VerifyPassword() does the password comparison
         public Staff Login(string userName, string password) {
             if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(password))
                 throw new ArgumentException("Yêu cầu nhập đầy đủ Tên đăng nhập và Mật khẩu.");
@@ -25,6 +25,12 @@ namespace CoffeeShopBLL {
 
             if (!staff.IsActive())
                 throw new InvalidOperationException("Tài khoản đã bị khóa. Liên hệ Quản lý để được hỗ trợ.");
+
+            // Lúc này mới có mật khẩu gốc trong tay: chuyển tài khoản còn lưu kiểu cũ sang kiểu mới.
+            if (staff.UpgradePasswordHash(password)) {
+                staffRepo.Update(staff);
+                staffRepo.SaveChanges();
+            }
 
             return staff;
         }

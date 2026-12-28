@@ -20,6 +20,13 @@ namespace CoffeeShopModel {
         protected string      passwordHash;
         protected StaffStatus status;
 
+        // Mật khẩu lưu dạng "pbkdf2-sha256$<số vòng>$<salt>$<mã băm>": salt ngẫu nhiên cho từng tài khoản
+        // và băm lặp nhiều vòng, để lộ database cũng khó dò ra mật khẩu. 600.000 vòng theo khuyến nghị OWASP.
+        private const string HashScheme = "pbkdf2-sha256";
+        private const int    HashIterations = 600_000;
+        private const int    SaltBytes = 16;
+        private const int    HashBytes = 32;
+
         protected List<Notification> notifications = new List<Notification>();
 
         public Staff() {
@@ -37,24 +44,54 @@ namespace CoffeeShopModel {
             return new List<Notification>(notifications);
         }
 
-        // Hash a plain-text password with SHA-256
+        // Hash a plain-text password with PBKDF2 and a new random salt
         public static string HashPassword(string plainPassword) {
             if (string.IsNullOrEmpty(plainPassword))
                 throw new ArgumentException("Mật khẩu không được để trống.");
 
-            using (SHA256 sha256 = SHA256.Create()) {
-                byte[] bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(plainPassword));
-                var sb = new StringBuilder();
-                foreach (byte b in bytes)
-                    sb.Append(b.ToString("x2"));
-                return sb.ToString();
-            }
+            byte[] salt = RandomNumberGenerator.GetBytes(SaltBytes);
+            byte[] hash = Derive(plainPassword, salt, HashIterations);
+            return $"{HashScheme}${HashIterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
         }
 
         // Verify a plain-text password against the stored hash
         public bool VerifyPassword(string plainPassword) {
-            return HashPassword(plainPassword) == passwordHash;
+            if (string.IsNullOrEmpty(plainPassword))
+                throw new ArgumentException("Mật khẩu không được để trống.");
+            if (string.IsNullOrEmpty(passwordHash))
+                return false;
+            if (!passwordHash.StartsWith(HashScheme + "$"))
+                return VerifyLegacy(plainPassword);
+
+            string[] parts = passwordHash.Split('$');
+            if (parts.Length != 4 || !int.TryParse(parts[1], out int iterations) || iterations <= 0)
+                return false;
+            try {
+                byte[] expected = Convert.FromBase64String(parts[3]);
+                byte[] actual = Derive(plainPassword, Convert.FromBase64String(parts[2]), iterations);
+                return CryptographicOperations.FixedTimeEquals(actual, expected);
+            } catch (FormatException) {
+                return false;
+            }
         }
+
+        // Tài khoản tạo từ bản cũ lưu SHA-256 (hex) không salt: khi người dùng đăng nhập đúng thì băm lại
+        // theo cách mới. Trả về true nếu giá trị lưu đã đổi (cần ghi xuống database). Không áp luật độ dài
+        // ở đây vì mật khẩu không thay đổi, chỉ đổi cách lưu.
+        public bool UpgradePasswordHash(string plainPassword) {
+            if (passwordHash.StartsWith($"{HashScheme}${HashIterations}$") || !VerifyPassword(plainPassword))
+                return false;
+            passwordHash = HashPassword(plainPassword);
+            return true;
+        }
+
+        private bool VerifyLegacy(string plainPassword) {
+            string sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(plainPassword))).ToLowerInvariant();
+            return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(sha256), Encoding.UTF8.GetBytes(passwordHash));
+        }
+
+        private static byte[] Derive(string plainPassword, byte[] salt, int iterations) =>
+            Rfc2898DeriveBytes.Pbkdf2(plainPassword, salt, iterations, HashAlgorithmName.SHA256, HashBytes);
 
         // Change the password after verifying the old one
         public bool ChangePassword(string oldPassword, string newPassword) {
