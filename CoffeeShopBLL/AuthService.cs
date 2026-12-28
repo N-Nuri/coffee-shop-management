@@ -2,7 +2,8 @@ using CoffeeShopModel;
 using CoffeeShopDAL;
 
 namespace CoffeeShopBLL {
-    // Use Case [2] Login, [3] Verify Account, [4] Forgot Password, [5] Logout
+    // Use Case [2] Login, [3] Verify Account, [5] Logout
+    // [4] Forgot Password: không tự đặt lại được; Quản lý đặt mật khẩu mới ở trang Nhân sự (StaffService.UpdateStaffInfo).
     public class AuthService {
         private readonly IStaffRepository staffRepo;
 
@@ -30,23 +31,6 @@ namespace CoffeeShopBLL {
 
         // Kiểm tra lại ở mỗi request: tài khoản bị khóa trong lúc đang đăng nhập phải mất quyền ngay.
         public bool IsStillActive(long staffId) => staffRepo.GetById(staffId)?.IsActive() == true;
-
-        // Use Case Forgot Password: Staff.ResetPassword() re-hashes and stores the new password
-        public void ForgotPassword(string userName, string newPassword, string confirmPassword) {
-            if (string.IsNullOrWhiteSpace(userName))
-                throw new ArgumentException("Vui lòng nhập Tên đăng nhập.");
-
-            Staff staff = staffRepo.GetByUserName(userName);
-            if (staff == null)
-                throw new InvalidOperationException("Tên đăng nhập không tồn tại trên hệ thống.");
-
-            if (newPassword != confirmPassword)
-                throw new InvalidOperationException("Mật khẩu xác nhận không trùng khớp, vui lòng nhập lại.");
-
-            staff.ResetPassword(newPassword); // throws if < 8 characters
-            staffRepo.Update(staff);
-            staffRepo.SaveChanges();
-        }
 
         // Use Case [5] Logout — tách thành method riêng ở tầng BLL (theo sequence diagram
         // AccountAPI → SessionStore.clearSession) thay vì chỉ Session.Clear() ở Controller.

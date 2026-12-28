@@ -34,22 +34,6 @@ namespace CoffeeShopWeb.Controllers {
             }
         }
 
-        [HttpGet]
-        public IActionResult ForgotPassword() => View();
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult ForgotPassword(string userName, string newPassword, string confirmPassword) {
-            try {
-                authService.ForgotPassword(userName, newPassword, confirmPassword);
-                TempData["Success"] = "Thay đổi mật khẩu thành công. Vui lòng đăng nhập lại.";
-                return RedirectToAction("Login");
-            } catch (Exception ex) {
-                TempData["Error"] = ex.Message;
-                return View();
-            }
-        }
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Logout() {

@@ -319,5 +319,18 @@ namespace CoffeeShopTests {
                 $"chỉ đơn #{second.GetOrderID()}", string.Join(", ", found.Select(i => "#" + i)));
             Assert.Equal(new[] { second.GetOrderID() }, found);
         }
+
+        // Ai biết tên đăng nhập cũng tự đặt lại được mật khẩu (kể cả admin) nên trang "Quên mật khẩu" công khai
+        // đã bỏ. Người quên mật khẩu nhờ Quản lý đặt lại ở trang Nhân sự.
+        [Fact]
+        public void TheAccountController_OffersNoWayToChangeAPassword() {
+            var actions = typeof(CoffeeShopWeb.Controllers.AccountController)
+                .GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
+                            | System.Reflection.BindingFlags.DeclaredOnly)
+                .Select(m => m.Name).Distinct().OrderBy(n => n).ToArray();
+
+            Print("các hành động không cần đăng nhập của AccountController", "Login, Logout", string.Join(", ", actions));
+            Assert.Equal(new[] { "Login", "Logout" }, actions);
+        }
     }
 }

@@ -30,7 +30,7 @@ Hệ thống quản lý quán cà phê nội bộ cho ba vai trò **Thu ngân (C
 | `CoffeeShopDAL` | Truy cập dữ liệu: `CoffeeShopDbContext`, Repository, 8 Migration (Entity Framework Core + PostgreSQL) |
 | `CoffeeShopBLL` | Lớp nghiệp vụ: 7 Service (Auth, Staff, Order, Stock, Report, Notification, Pricing) |
 | `CoffeeShopWeb` | Giao diện ASP.NET Core MVC: Controller, View Razor, `Program.cs`, dữ liệu mẫu |
-| `CoffeeShopTests` | 159 bài kiểm thử tự động (xUnit + SQLite trong bộ nhớ) |
+| `CoffeeShopTests` | 160 bài kiểm thử tự động (xUnit + SQLite trong bộ nhớ) |
 
 Kiến trúc 3 lớp: `Web -> BLL -> DAL -> Model` (Model không phụ thuộc lớp nào).
 
@@ -90,7 +90,7 @@ Phụ thu giờ nhạc sống chỉ áp dụng Thứ 7 và Chủ nhật từ 19:
 dotnet test CoffeeShopSolution.slnx
 ```
 
-Các test dùng SQLite trong bộ nhớ nên không cần PostgreSQL. Kết quả mong đợi: 159 test đạt.
+Các test dùng SQLite trong bộ nhớ nên không cần PostgreSQL. Kết quả mong đợi: 160 test đạt.
 
 ## Các chức năng bổ sung theo SRS
 
@@ -107,5 +107,6 @@ Các test dùng SQLite trong bộ nhớ nên không cần PostgreSQL. Kết qu�
 - Topping là danh sách cố định, miễn phí (chưa có giá riêng và chưa trừ kho theo topping).
 - Nguyên liệu tiêu hao và lượng hoàn kho khi hủy được tính theo công thức hiện hành, nên sửa công thức sau khi bán sẽ làm số liệu lệch.
 - Chưa có ô nhập "Mã nhân viên" khi đăng ký (hệ thống tự cấp mã) và chưa có chức năng xóa tài khoản (chỉ khóa/mở khóa).
-- Chức năng Quên mật khẩu công khai theo SRS; mật khẩu băm SHA-256 chưa có salt.
+- Khác SRS: không có trang Quên mật khẩu công khai (ai biết tên đăng nhập cũng đổi được mật khẩu). Quản lý đặt lại mật khẩu cho nhân viên ở trang **Nhân sự**; riêng tài khoản Quản lý chưa có cách khôi phục trên giao diện.
+- Mật khẩu băm SHA-256 chưa có salt.
 - Ứng dụng chưa triển khai lên hosting.

@@ -66,7 +66,7 @@ namespace CoffeeShopModel {
             return true;
         }
 
-        // Reset password directly (used by Manager or Forgot-Password flow)
+        // Reset password directly (used by the Manager on the Staff page)
         public void ResetPassword(string newPassword) {
             if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 8)
                 throw new ArgumentException("Mật khẩu quá ngắn, vui lòng chọn mật khẩu bảo mật hơn (tối thiểu 8 ký tự).");
