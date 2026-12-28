@@ -72,6 +72,9 @@ if (!app.Environment.IsDevelopment()) {
     app.UseHsts();
 }
 
+// Không để trang trắng khi gõ sai đường dẫn; giữ nguyên mã lỗi của phản hồi gốc.
+app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
+
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseSession();

@@ -24,12 +24,12 @@
 <form asp-action="CashOut" method="post" class="col-md-5">
     <input type="hidden" name="lastReportId" value="@ViewBag.LastReportId" />
     <div class="mb-3">
-        <label class="form-label">Số tiền mặt thực tế trong két</label>
-        <input type="number" name="actualCash" class="form-control" min="0" step="1000" required />
+        <label class="form-label" for="actualCash">Số tiền mặt thực tế trong két</label>
+        <input type="number" id="actualCash" name="actualCash" class="form-control" min="0" step="1000" required />
     </div>
     <div class="mb-3">
-        <label class="form-label">Ghi chú (bắt buộc nếu có chênh lệch)</label>
-        <textarea name="note" class="form-control"></textarea>
+        <label class="form-label" for="cashNote">Ghi chú (bắt buộc nếu có chênh lệch)</label>
+        <textarea id="cashNote" name="note" class="form-control"></textarea>
     </div>
     <button type="submit" class="btn btn-dark">Xác nhận kết ca</button>
 </form>

@@ -39,7 +39,7 @@
                             }
                         </ul>
                         <a class="nav-link text-white me-3" asp-controller="Notification" asp-action="Index">🔔 Thông báo</a>
-                        <span class="navbar-text text-white me-3">@fullName (@role)</span>
+                        <span class="navbar-text text-white me-3">@fullName (@Display.Role(role))</span>
                         <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex">
                             <button class="btn btn-outline-light btn-sm" type="submit">Đăng xuất</button>
                         </form>

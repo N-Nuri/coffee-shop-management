@@ -7,7 +7,7 @@
 <h3>Danh sách nhân viên</h3>
 <div class="table-responsive">
     <table class="table table-bordered align-middle">
-        <thead class="table-dark"><tr><th>Mã NV</th><th>Họ tên</th><th>Username</th><th>Vai trò</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
+        <thead class="table-dark"><tr><th>Mã NV</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
         <tbody>
         @foreach (var s in staffList) {
             bool active = s.IsActive();
@@ -22,7 +22,7 @@
                     </form>
                 </td>
                 <td>@s.GetUserName()</td>
-                <td>@s.GetType().Name</td>
+                <td>@Display.Role(s.GetType().Name)</td>
                 <td>
                     @if (active) {
                         <span class="badge bg-success">Hoạt động</span>
@@ -51,22 +51,22 @@
 
 <div class="row">
     <div class="col-md-5">
-        <h5>Đăng ký tài khoản Cashier</h5>
+        <h5>Đăng ký tài khoản thu ngân</h5>
         <form asp-action="RegisterCashier" method="post">
             <input type="text" name="fullName" class="form-control mb-2" placeholder="Họ tên" required />
-            <input type="text" name="userName" class="form-control mb-2" placeholder="Username" required />
-            <input type="password" name="password" class="form-control mb-2" placeholder="Password (>= 8 ký tự)" required />
-            <input type="password" name="confirmPassword" class="form-control mb-2" placeholder="Nhập lại password" required />
+            <input type="text" name="userName" class="form-control mb-2" placeholder="Tên đăng nhập" required />
+            <input type="password" name="password" class="form-control mb-2" placeholder="Mật khẩu (từ 8 ký tự)" required />
+            <input type="password" name="confirmPassword" class="form-control mb-2" placeholder="Nhập lại mật khẩu" required />
             <button type="submit" class="btn btn-primary">Đăng ký</button>
         </form>
     </div>
     <div class="col-md-5">
-        <h5>Đăng ký tài khoản Barista</h5>
+        <h5>Đăng ký tài khoản pha chế</h5>
         <form asp-action="RegisterBarista" method="post">
             <input type="text" name="fullName" class="form-control mb-2" placeholder="Họ tên" required />
-            <input type="text" name="userName" class="form-control mb-2" placeholder="Username" required />
-            <input type="password" name="password" class="form-control mb-2" placeholder="Password (>= 8 ký tự)" required />
-            <input type="password" name="confirmPassword" class="form-control mb-2" placeholder="Nhập lại password" required />
+            <input type="text" name="userName" class="form-control mb-2" placeholder="Tên đăng nhập" required />
+            <input type="password" name="password" class="form-control mb-2" placeholder="Mật khẩu (từ 8 ký tự)" required />
+            <input type="password" name="confirmPassword" class="form-control mb-2" placeholder="Nhập lại mật khẩu" required />
             <button type="submit" class="btn btn-primary">Đăng ký</button>
         </form>
     </div>

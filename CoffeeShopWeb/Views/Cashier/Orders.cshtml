@@ -57,7 +57,7 @@
                             _ => "light"
                         };
                     }
-                    <span class="badge bg-@badge">@o.GetStatus()</span>
+                    <span class="badge bg-@badge">@Display.Status(o.GetStatus())</span>
                 </td>
                 <td>@o.CalculateTotalAmount().ToString("N0") đ</td>
                 <td>
@@ -84,16 +84,16 @@
         <ul class="pagination mb-0">
             <li class="page-item @(paged.HasPrevious ? "" : "disabled")">
                 @if (paged.HasPrevious) {
-                    <a class="page-link" asp-action="Orders" asp-route-q="@query" asp-route-page="@(paged.Page - 1)">« Previous</a>
+                    <a class="page-link" asp-action="Orders" asp-route-q="@query" asp-route-page="@(paged.Page - 1)">« Trước</a>
                 } else {
-                    <span class="page-link">« Previous</span>
+                    <span class="page-link">« Trước</span>
                 }
             </li>
             <li class="page-item @(paged.HasNext ? "" : "disabled")">
                 @if (paged.HasNext) {
-                    <a class="page-link" asp-action="Orders" asp-route-q="@query" asp-route-page="@(paged.Page + 1)">Next »</a>
+                    <a class="page-link" asp-action="Orders" asp-route-q="@query" asp-route-page="@(paged.Page + 1)">Sau »</a>
                 } else {
-                    <span class="page-link">Next »</span>
+                    <span class="page-link">Sau »</span>
                 }
             </li>
         </ul>

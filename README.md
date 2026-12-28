@@ -30,7 +30,7 @@ Hệ thống quản lý quán cà phê nội bộ cho ba vai trò **Thu ngân (C
 | `CoffeeShopDAL` | Truy cập dữ liệu: `CoffeeShopDbContext`, Repository, 8 Migration (Entity Framework Core + PostgreSQL) |
 | `CoffeeShopBLL` | Lớp nghiệp vụ: 7 Service (Auth, Staff, Order, Stock, Report, Notification, Pricing) |
 | `CoffeeShopWeb` | Giao diện ASP.NET Core MVC: Controller, View Razor, `Program.cs`, dữ liệu mẫu |
-| `CoffeeShopTests` | 160 bài kiểm thử tự động (xUnit + SQLite trong bộ nhớ) |
+| `CoffeeShopTests` | 181 bài kiểm thử tự động (xUnit + SQLite trong bộ nhớ) |
 
 Kiến trúc 3 lớp: `Web -> BLL -> DAL -> Model` (Model không phụ thuộc lớp nào).
 
@@ -90,16 +90,17 @@ Phụ thu giờ nhạc sống chỉ áp dụng Thứ 7 và Chủ nhật từ 19:
 dotnet test CoffeeShopSolution.slnx
 ```
 
-Các test dùng SQLite trong bộ nhớ nên không cần PostgreSQL. Kết quả mong đợi: 160 test đạt.
+Các test dùng SQLite trong bộ nhớ nên không cần PostgreSQL. Kết quả mong đợi: 181 test đạt.
 
 ## Các chức năng bổ sung theo SRS
 
 - **Hủy đơn hoàn lại nguyên liệu**: hủy đơn đã thanh toán sẽ cộng lại đúng lượng nguyên liệu đã trừ.
 - **Chống thao tác đồng thời**: tồn kho dùng khóa lạc quan (concurrency token); cơ sở dữ liệu có chỉ mục duy nhất `IX_Orders_ActiveTable` nên một bàn không thể có hai đơn đang xử lý cùng lúc.
 - **Đồng bộ gần thời gian thực**: màn hình Thu ngân và Pha chế hỏi trạng thái mỗi 1 giây và chỉ tải lại khi có thay đổi.
-- **Đơn hàng**: tìm kiếm không phân biệt dấu (mã đơn, bàn, khu vực, trạng thái) và phân trang Previous/Next; tìm món khi gọi; chọn size, mức đá, mức đường, topping cho đồ uống.
+- **Đơn hàng**: tìm kiếm không phân biệt dấu (mã đơn, bàn, khu vực, trạng thái) và phân trang Trước/Sau; tìm món khi gọi; chọn size, mức đá, mức đường, topping cho đồ uống.
 - **Báo cáo Quản lý**: biểu đồ doanh thu theo ngày/tuần/tháng, lọc theo thu ngân, nguyên liệu tiêu hao ước tính, món bán chạy.
 - **Nhân viên**: nhập lại mật khẩu khi đăng ký, username không có khoảng trắng, Quản lý không tự khóa tài khoản của mình.
+- **Mật khẩu**: băm PBKDF2-SHA256 với salt riêng cho từng tài khoản; tài khoản tạo từ bản cũ tự chuyển sang cách lưu này ở lần đăng nhập kế tiếp.
 
 ## Hạn chế đã biết
 
@@ -108,5 +109,4 @@ Các test dùng SQLite trong bộ nhớ nên không cần PostgreSQL. Kết qu�
 - Nguyên liệu tiêu hao và lượng hoàn kho khi hủy được tính theo công thức hiện hành, nên sửa công thức sau khi bán sẽ làm số liệu lệch.
 - Chưa có ô nhập "Mã nhân viên" khi đăng ký (hệ thống tự cấp mã) và chưa có chức năng xóa tài khoản (chỉ khóa/mở khóa).
 - Khác SRS: không có trang Quên mật khẩu công khai (ai biết tên đăng nhập cũng đổi được mật khẩu). Quản lý đặt lại mật khẩu cho nhân viên ở trang **Nhân sự**; riêng tài khoản Quản lý chưa có cách khôi phục trên giao diện.
-- Mật khẩu băm SHA-256 chưa có salt.
 - Ứng dụng chưa triển khai lên hosting.

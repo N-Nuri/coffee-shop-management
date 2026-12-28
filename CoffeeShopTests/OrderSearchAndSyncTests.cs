@@ -1,4 +1,4 @@
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using CoffeeShopModel;
 using CoffeeShopDAL;
@@ -68,6 +68,15 @@ namespace CoffeeShopTests {
         private void Finish(Order o) {
             orderService.StartPreparing(barista.GetStaffID(), o.GetOrderID());
             orderService.CompletePreparing(barista.GetStaffID(), o.GetOrderID());
+        }
+
+        [Fact]
+        public void Search_FindsOrder_ByTheStatusTextShownOnScreen() {
+            Order order = Pay(cashierA, tables[0]);
+            string shown = CoffeeShopWeb.Display.Status(order.GetStatus());
+            var found = orderService.SearchOrders(cashierA.GetStaffID(), shown, 1).Items;
+            Console.WriteLine($"input: \"{shown}\" | expected: 1 đơn | actual: {found.Count} đơn");
+            Assert.Single(found);
         }
 
         // ───────── TextSearch ─────────

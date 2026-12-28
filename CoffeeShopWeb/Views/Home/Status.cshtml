@@ -1,0 +1,11 @@
+@model int
+@{
+    var missing = Model == 404;
+    ViewData["Title"] = missing ? "Không tìm thấy trang" : "Không thực hiện được";
+}
+
+<h3>@ViewData["Title"]</h3>
+<p class="text-muted">
+    @(missing ? "Đường dẫn này không tồn tại." : $"Máy chủ từ chối yêu cầu (mã {Model}). Hãy tải lại trang rồi thử lại.")
+</p>
+<a asp-controller="Account" asp-action="Login" class="btn btn-dark">Về trang chính</a>

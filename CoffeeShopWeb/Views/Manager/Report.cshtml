@@ -22,24 +22,24 @@
 
 <form method="get" class="row g-2 mb-3 align-items-end">
     <div class="col-auto">
-        <label class="form-label small mb-0">Từ ngày</label>
-        <input type="date" name="from" class="form-control" value="@from.ToString("yyyy-MM-dd")" />
+        <label class="form-label small mb-0" for="reportFrom">Từ ngày</label>
+        <input type="date" id="reportFrom" name="from" class="form-control" value="@from.ToString("yyyy-MM-dd")" />
     </div>
     <div class="col-auto">
-        <label class="form-label small mb-0">Đến ngày</label>
-        <input type="date" name="to" class="form-control" value="@to.ToString("yyyy-MM-dd")" />
+        <label class="form-label small mb-0" for="reportTo">Đến ngày</label>
+        <input type="date" id="reportTo" name="to" class="form-control" value="@to.ToString("yyyy-MM-dd")" />
     </div>
     <div class="col-auto">
-        <label class="form-label small mb-0">Xem theo</label>
-        <select name="groupBy" class="form-select">
+        <label class="form-label small mb-0" for="reportGroup">Xem theo</label>
+        <select id="reportGroup" name="groupBy" class="form-select">
             <option value="day" selected="@(groupBy == "day")">Ngày</option>
             <option value="week" selected="@(groupBy == "week")">Tuần</option>
             <option value="month" selected="@(groupBy == "month")">Tháng</option>
         </select>
     </div>
     <div class="col-auto">
-        <label class="form-label small mb-0">Nhân viên (ca)</label>
-        <select name="cashierId" class="form-select">
+        <label class="form-label small mb-0" for="reportCashier">Nhân viên (ca)</label>
+        <select id="reportCashier" name="cashierId" class="form-select">
             <option value="">Tất cả thu ngân</option>
             @foreach (var c in cashiers) {
                 <option value="@c.GetStaffID()" selected="@(cashierId == c.GetStaffID())">@c.GetFullName() (@c.GetUserName())</option>
@@ -113,11 +113,11 @@
     </table>
 </div>
 
-<h5 class="mt-4">Báo cáo kết ca của Cashier</h5>
+<h5 class="mt-4">Báo cáo kết ca của thu ngân</h5>
 <div class="table-responsive">
     <table class="table table-bordered">
         <thead class="table-dark">
-            <tr><th>Mã phiếu</th><th>Cashier</th><th>Thời gian</th><th>Doanh thu hệ thống</th><th>Tiền mặt thực tế</th><th>Chênh lệch</th><th>Ghi chú</th></tr>
+            <tr><th>Mã phiếu</th><th>Thu ngân</th><th>Thời gian</th><th>Doanh thu hệ thống</th><th>Tiền mặt thực tế</th><th>Chênh lệch</th><th>Ghi chú</th></tr>
         </thead>
         <tbody>
         @if (!shiftReports.Any()) {

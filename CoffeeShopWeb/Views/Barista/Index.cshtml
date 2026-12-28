@@ -17,7 +17,7 @@
         <div class="card @(o.GetStatus() == OrderStatus.Done ? "border-success" : "")">
             <div class="card-header d-flex justify-content-between">
                 <span>Đơn #@o.GetOrderID()</span>
-                <span class="badge bg-@badge">@o.GetStatus()</span>
+                <span class="badge bg-@badge">@Display.Status(o.GetStatus())</span>
             </div>
             <ul class="list-group list-group-flush">
                 @foreach (var item in o.GetItems()) {

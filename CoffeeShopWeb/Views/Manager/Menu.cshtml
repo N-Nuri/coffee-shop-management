@@ -15,7 +15,7 @@
             bool available = p.IsAvailable();
             var recipe = recipes.TryGetValue(p.GetProductID(), out var r) ? r : new List<ProductIngredient>();
             <tr>
-                <td>@p.GetType().Name</td>
+                <td>@Display.ProductType(p.GetType().Name)</td>
                 <td>
                     <form asp-action="UpdateProduct" method="post" class="d-flex flex-column gap-1">
                         <input type="hidden" name="productId" value="@p.GetProductID()" />
@@ -115,7 +115,7 @@
             <input type="number" name="price" class="form-control mb-2" placeholder="Giá" min="0" step="1000" required />
             <input type="text" name="imageUrl" class="form-control mb-2" placeholder="URL hình ảnh" />
             <select name="spicyLevel" class="form-select mb-2">
-                <option value="MILD">MILD</option><option value="MEDIUM">MEDIUM</option><option value="HOT">HOT</option>
+                <option value="MILD">Cay nhẹ</option><option value="MEDIUM">Cay vừa</option><option value="HOT">Cay nhiều</option>
             </select>
             <input type="text" name="notes" class="form-control mb-2" placeholder="Ghi chú" />
 
